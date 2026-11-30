@@ -49,6 +49,13 @@ test('stopped work is acknowledged in the user language without treating it as a
 })
 
 
+test('GPT Live disables listening sounds by default and allows them only during active speech when enabled', () => {
+  const policy = options => gptLiveInstructions(options).split('\n').find(line => line.startsWith('Backchannel policy:'))
+  assert.equal(policy(), policy({ backchannelEnabled: false }))
+  assert.match(policy(), /Backchanneling is entirely disallowed.*pauses, silence.*new backend update/)
+  assert.match(policy({ backchannelEnabled: true }), /only while the user is actively speaking.*Do not make listening sounds during pauses, silence/)
+})
+
 test('GPT Live uses its documented native delegation trigger before promising workspace work', async () => {
   const text = gptLiveInstructions()
   for (const heading of ['Backchannel policy:', 'Interruption policy:', 'Delegation policy:', 'Backend tools:',

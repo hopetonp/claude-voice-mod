@@ -99,6 +99,7 @@ export function createClaudePipeline({ connection, token, sink, caption, setting
     },
     prompt: async (_sessionId, instruction) => { await post('/api/pipeline/dispatch', { instruction }) },
     prepareConversation(text, _sessionId, speechState, cueStarted) {
+      if (connection.ignoreUnaddressedSpeech) return
       conversation.prepare(text, (cue, started) => playback.cue(cue, undefined, () => { cueStarted?.(cue); started() }), speechState)
     },
     finishPreparation() { conversation.finishPreparation(); playback.stopCue() },

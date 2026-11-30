@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 // Desktop does not redraw an existing request row. The voice's reply must be ready when Claude first draws it.
-async function handOff({ name, rows: initialRows, delayTask = false, phase = 'speaking', noRoute = false }) {
+async function handOff({ name, rows: initialRows, delayTask = false, phase = 'listening', noRoute = false }) {
   const { register } = await import(`../hooks/register.js?${name}`)
   const handlers = new Map()
   register((event, options, handler) => handlers.set(`${event}${options?.component ? `:${options.component}` : ''}`, handler ?? options))
@@ -45,8 +45,9 @@ async function handOff({ name, rows: initialRows, delayTask = false, phase = 'sp
   const render = () => handlers.get('ui.render:UserMessage')($, { props: { text: 'Read the README title', isExpanded: false } },
     async () => ({ type: 'Text', children: ['Read the README title'] }))
   // A caption update does not discard the host's already-claimed request.
-  const grow = async next => { rows = next; revision += 1; clock(); await settle() }
-  return { events, render, grow, queue }
+  const grow = async (next, nextPhase = phase) => { rows = next; phase = nextPhase; revision += 1; clock(); await settle() }
+  const changePhase = async next => { phase = next; clock(); await settle() }
+  return { events, render, grow, queue, changePhase }
 }
 
 const textOf = tree => JSON.stringify(tree)
@@ -61,16 +62,34 @@ test("the spoken acknowledgement is attached to Claude's request when it first r
 })
 
 test('a late acknowledgement is captured before the request is submitted', async () => {
-  const { events, render, grow } = await handOff({ name: 'handoff-later', rows: [
+  const { events, render, grow } = await handOff({ name: 'handoff-later', phase: 'speaking', rows: [
     { id: 'u1', role: 'user', text: 'Read the README title', delegated: true, spokenAt: 10, createdRevision: 1 },
   ] })
   assert.deepEqual(events, [], 'wait for the voice reply')
   await grow([
     { id: 'u1', role: 'user', text: 'Read the README title', delegated: true, spokenAt: 10, createdRevision: 1 },
     { id: 'r1', role: 'assistant', text: 'Checking.', delegated: false, final: true, spokenAt: 1200, createdRevision: 3 },
-  ])
+  ], 'listening')
   assert.deepEqual(events, ['submit Read the README title'])
   assert.match(textOf(await render()), /Read the README title.*Checking\./)
+})
+
+test('a silent coding handoff submits without an acknowledgement or standby transition', async () => {
+  const { events } = await handOff({ name: 'handoff-no-ack', phase: 'listening', rows: [
+    { id: 'u1', role: 'user', text: 'Read the README title', delegated: true, final: true, spokenAt: 10, createdRevision: 1 },
+  ] })
+  assert.deepEqual(events, ['submit Read the README title'])
+})
+
+test('final captions cannot release a handoff while its audio is still speaking', async () => {
+  const { events, changePhase, render } = await handOff({ name: 'handoff-audio-not-text', phase: 'speaking', rows: [
+    { id: 'u1', role: 'user', text: 'Read the README title', delegated: true, final: true, spokenAt: 10, createdRevision: 1 },
+    { id: 'r1', role: 'assistant', text: 'Okay, starting that.', final: true, spokenAt: 900, createdRevision: 2 },
+  ] })
+  assert.deepEqual(events, [], 'final text is not evidence that playback finished')
+  await changePhase('listening')
+  assert.deepEqual(events, ['submit Read the README title'])
+  assert.match(textOf(await render()), /Okay, starting that\./)
 })
 
 test('playback ending submits a coding request before the caption is finalized at standby', async () => {

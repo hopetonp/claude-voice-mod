@@ -6,6 +6,52 @@ import { attachRealtimeVoice } from '../host/realtime-voice.js'
 
 const flush = () => new Promise(resolve => setImmediate(resolve))
 
+test('xAI dispatches completed argument events once and gives context-aware receipts', async () => {
+  const socket = new EventEmitter()
+  socket.readyState = WebSocket.OPEN
+  socket.bufferedAmount = 0
+  socket.send = () => {}
+  socket.close = () => { socket.readyState = WebSocket.CLOSED; socket.emit('close') }
+  const dispatched = [], sent = []
+  let owner
+  attachRealtimeVoice(socket, {
+    selectedProvider: () => 'xai',
+    get: () => ({ key: 'key', model: 'model', voice: 'voice' }),
+  }, {
+    owed: () => [], states: () => [],
+    async dispatch(id, { instruction }) {
+      dispatched.push({ id, instruction })
+      if (id === 'refused') throw new Error('not accepted')
+      return { requestId: id }
+    },
+  }, () => {}, undefined, undefined, {
+    userName: () => '',
+    openChannel: async (settings, inbound) => {
+      assert.match(settings.instructions, /call dispatch_coding_task and wait for its result before acknowledging/)
+      owner = inbound
+      return { send: async event => sent.push(event), close: async () => {}, closed: new Promise(() => {}) }
+    },
+  })
+  try {
+    socket.emit('message', Buffer.from(JSON.stringify({ type: 'start', provider: 'xai' })))
+    await flush()
+    for (const [id, status, output] of [['cancelled', 'cancelled', []], ['accepted', undefined, []],
+      ['refused', 'completed', [{ type: 'function_call', call_id: 'refused', name: 'dispatch_coding_task', arguments: '{"instruction":"Inspect files"}' }]]]) {
+      if (status !== 'cancelled') await owner.receive({ type: 'conversation.item.input_audio_transcription.completed', item_id: id, transcript: 'Check the plan' })
+      await owner.receive({ type: 'response.function_call_arguments.done', response_id: id, call_id: id,
+        name: 'dispatch_coding_task', arguments: '{"instruction":"Inspect files"}' })
+      await owner.receive({ type: 'response.done', response: { id, status, output } })
+      await flush()
+    }
+    assert.deepEqual(dispatched, [{ id: 'accepted', instruction: 'Check the plan' }, { id: 'refused', instruction: 'Check the plan' }])
+    assert.deepEqual(sent.map(event => event.type), ['conversation.item.create', 'response.create',
+      'conversation.item.create', 'response.create'])
+    assert.match(sent[1].response.instructions, /acknowledgment that fits what the user asked/)
+    assert.match(sent[1].response.instructions, /never mention a coding agent/)
+    assert.match(sent[3].response.instructions, /could not confirm that their request started/)
+  } finally { socket.close() }
+})
+
 test('optional realtime classifier advises the voice model before any coding dispatch', async () => {
   const socket = new EventEmitter()
   socket.readyState = WebSocket.OPEN
@@ -564,4 +610,58 @@ test('another session finishing is mentioned as a heads-up, without its result',
   assert.match(item.item.content[0].text, /chopitup session is finished/)
   const reply = sentToComposer.find(event => event.type === 'response.create')
   assert.match(reply.response.instructions, /do not describe, guess or offer to read its result/)
+})
+
+
+test('optional background filtering silences ignored realtime turns and accepts the next request', async () => {
+  const socket = new EventEmitter()
+  socket.readyState = WebSocket.OPEN; socket.bufferedAmount = 0
+  const browser = [], sent = [], captions = []
+  socket.send = data => browser.push(JSON.parse(data))
+  socket.close = () => { socket.readyState = WebSocket.CLOSED; socket.emit('close') }
+  let owner, dispatches = 0, route = 'ignore', offered
+  attachRealtimeVoice(socket, {
+    selectedProvider: () => 'gemini', classifier: () => ({ enabled: true, ignoreUnaddressedSpeech: true }),
+    get: () => ({ key: 'fixture', model: 'fixture', voice: 'fixture', endConversationEnabled: true }),
+  }, { states: () => [], owed: () => [], async played() {}, async dispatch() { dispatches++; return { requestId: 'task' } } },
+  () => {}, async event => captions.push(event), () => [], {
+    providers: { gemini: { id: 'gemini', toolResponseStartsResponse: true } }, classify: async () => route,
+    userName: () => '', openChannel: async (settings, inbound) => {
+      offered = settings; owner = inbound
+      return { send: async event => sent.push(event), close: async () => {}, closed: new Promise(() => {}) }
+    },
+  })
+  socket.emit('message', Buffer.from(JSON.stringify({ type: 'start', provider: 'gemini' })))
+  await flush()
+  assert.match(offered.instructions, /Remain silent until classification returns/)
+  await owner.receive({ type: 'input_audio_buffer.speech_started', item_id: 'background' })
+  await owner.receive({ type: 'conversation.item.input_audio_transcription.completed', item_id: 'background', transcript: 'Pass the salt, John' })
+  await owner.receive({ type: 'response.done', response: { id: 'classify', status: 'completed', output: [
+    { type: 'function_call', call_id: 'classify-background', name: 'classify_spoken_request', arguments: '{}' },
+    { type: 'function_call', call_id: 'premature-end', name: 'end_conversation', arguments: '{}' },
+    { type: 'function_call', call_id: 'premature', name: 'dispatch_coding_task', arguments: '{"instruction":"Pass the salt"}' },
+  ] } })
+  await flush()
+  assert.equal(dispatches, 0)
+  assert.ok(!browser.some(event => event.type === 'voice.conversation-ended'))
+  const results = sent.find(event => event.type === 'voice.tool-results')
+  assert.ok(results.items.every(item => item.scheduling === 'SILENT'))
+  assert.equal(JSON.parse(results.items[0].output).route, 'ignore')
+  await owner.receive({ type: 'response.created', response: { id: 'ignored-continuation' } })
+  await owner.receive({ type: 'response.output_audio.delta', response_id: 'ignored-continuation', delta: 'AAAA' })
+  await owner.receive({ type: 'response.output_audio_transcript.done', response_id: 'ignored-continuation', transcript: 'Should never be heard' })
+  await owner.receive({ type: 'response.done', response: { id: 'ignored-continuation', output: [] } })
+  assert.ok(!browser.some(event => event.response_id === 'ignored-continuation'))
+  assert.ok(!captions.some(event => event.text === 'Should never be heard'))
+  route = 'voice'
+  await owner.receive({ type: 'input_audio_buffer.speech_started', item_id: 'next' })
+  await owner.receive({ type: 'conversation.item.input_audio_transcription.completed', item_id: 'next', transcript: 'Tell me a joke' })
+  await owner.receive({ type: 'response.done', response: { id: 'next-classify', output: [
+    { type: 'function_call', call_id: 'classify-next', name: 'classify_spoken_request', arguments: '{}' },
+  ] } })
+  await flush()
+  await owner.receive({ type: 'response.output_audio.delta', response_id: 'next-reply', delta: 'AAAA' })
+  assert.ok(browser.some(event => event.response_id === 'next-reply'))
+  assert.equal(dispatches, 0)
+  socket.close()
 })

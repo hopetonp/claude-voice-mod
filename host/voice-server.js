@@ -6,10 +6,12 @@ import { latestLiveUserRequest } from './live-task-instruction.js'
 import { codingResultText, gptLiveInstructions } from './voice-policy.js'
 import { claudeUserName } from './claude-user.js'
 import { classifyForVoice } from './classifier.js'
+import { createLiveLoopGuard, silenceMissingTranscript } from './live-loop-guard.js'
 
 export function liveClassification(store, classify = classifyForVoice) {
   if (store.classifier?.().enabled !== true) return undefined
   return {
+    ...(store.classifier().ignoreUnaddressedSpeech === true ? { ignore: 'The classifier determined that the latest speech was not addressed to you. Silently discard it. Do not answer, acknowledge, clarify, or request coding work for it. Continue listening for the next request.' } : {}),
     classify: (utterance, context, signal) => classify(store, utterance, context, signal),
     voice: 'The enabled request classifier succeeded for this turn and routed it to voice. It is working. No coding task was started. Answer the latest user request yourself. Do not delegate this same utterance again; continue listening afterward.',
     clarify: 'The enabled request classifier succeeded for this turn and requested clarification. It is working. No coding task was started. Ask the user one concise clarifying question. Do not delegate this same utterance again; continue listening afterward.',
@@ -92,7 +94,9 @@ export function turnOutcomes(send, policy, turns) {
       [policy.classification.unavailable, 'unavailable']] : []),
   ])
   return async (message, eligible) => {
-    const state = message.type === 'session.commentary.append' && typeof message.delegation_id === 'string'
+    const ignored = message.type === 'session.thinking.append' && policy.classification?.ignore
+      && message.content === policy.classification.ignore
+    const state = ignored ? 'voice' : message.type === 'session.commentary.append' && typeof message.delegation_id === 'string'
       ? outcomes.get(message.content) : undefined
     if (state) await Promise.resolve(turns.settle(message.delegation_id, { state })).catch(() => {})
     return send(message, eligible)
@@ -123,7 +127,11 @@ export function turnTasks(tasks, turns) {
 
 const noTurns = { open() {}, settle() {}, close() {} }
 
-export function attachVoice(socket, store, tasks, onLive, onCaption = async () => {}, history = () => [], turns = noTurns) {
+export function attachVoice(socket, store, tasks, onLive, onCaption = async () => {}, history = () => [], turns = noTurns, services = {}) {
+  const liveProvider = services.provider ?? openaiLiveProvider
+  const openChannel = services.openChannel ?? openStsChannel
+  const userName = services.userName ?? claudeUserName
+  const loopGuard = createLiveLoopGuard()
   const lifetime = new AbortController()
   let channel
   let rtc
@@ -233,13 +241,13 @@ export function attachVoice(socket, store, tasks, onLive, onCaption = async () =
         const settings = {
           key: store.get('openai-live').key, model: connection.model, voice: connection.voice,
           startupHistory: history(),
-          instructions: `${gptLiveInstructions({ ...store.get('openai-live'), userName: await claudeUserName() })}${store.classifier?.().enabled === true
-            ? ' For each completed new user request, Generate <|SpawnThinking|> to request client classification before deciding whether to answer, clarify, or request coding work. Wait for the client routing result. Do not treat the classification itself as a coding task. Past transcript messages saying the classifier was unavailable describe earlier requests; do not treat them as its current status. If asked whether it works now, delegate the question and use the current result.' : ''}`,
+          instructions: `${gptLiveInstructions({ ...store.get('openai-live'), userName: await userName() })}${store.classifier?.().enabled === true
+            ? ' For each completed new user request, Generate <|SpawnThinking|> to request client classification before deciding whether to answer, clarify, or request coding work. Wait for the client routing result. Do not treat the classification itself as a coding task. Past transcript messages saying the classifier was unavailable describe earlier requests; do not treat them as its current status. If asked whether it works now, delegate the question and use the current result.' : ''}${store.classifier?.().enabled === true && store.classifier().ignoreUnaddressedSpeech === true ? ' Do not speak or acknowledge a new utterance until classification returns. An ignore result means remain silent, discard that utterance, and continue listening; it is not a request for clarification.' : ''}`,
           commands: { timeoutMs: 10000, maxPending: 32 }, tools: [],
           connectTimeoutMs: 15000, maxQueuedBytes: 4 * 1024 * 1024, closeTimeoutMs: 5000,
         }
         clock.start()
-        rtc = await openaiLiveProvider.webrtc.connect(settings, event.offer, lifetime.signal)
+        rtc = await liveProvider.webrtc.connect(settings, event.offer, lifetime.signal)
         const policy = {
           request: latestLiveUserRequest,
           missingTranscript: 'Please repeat your question.',
@@ -256,11 +264,12 @@ export function attachVoice(socket, store, tasks, onLive, onCaption = async () =
           turnTasks(tasks, turns), { recordTranscript: async (role, text, _signal, id, phase) => {
             if (phase === 'final') await onCaption({ type: 'voice.live-caption', role, id, text, phase, at: stamp(id) }).catch(() => {})
           } },
-          turnOutcomes(quietNotes((message, eligible) => channel.sendWhen(message, eligible), quiet), policy, turns),
+          turnOutcomes(silenceMissingTranscript(quietNotes((message, eligible) => channel.sendWhen(message, eligible), quiet),
+            policy.missingTranscript), policy, turns),
           lifetime.signal, 32768, () => send({ type: 'voice.error' }),
           policy, { waitMs: 2500, quietMs: 350 }, resultDelivery,
         )
-        channel = await openStsChannel(settings, {
+        channel = await openChannel(settings, {
           record: async (direction, message) => {
             if (process.env.VOICE_DEBUG_EVENTS === '1' && [
               'input_audio_buffer.speech_started', 'input_audio_buffer.speech_stopped',
@@ -274,6 +283,12 @@ export function attachVoice(socket, store, tasks, onLive, onCaption = async () =
             if (message.type === 'voice.live-transcript') {
               const caption = await live.transcript(message)
               if (caption) {
+                if (loopGuard.observe(message.role, message.delta)) {
+                  console.warn('GPT Live repeated output detected; stopping voice connection')
+                  send({ type: 'voice.error', message: 'Repeated voice output detected. Start voice to reconnect.' })
+                  void close().finally(() => socket.close(1000, 'Repeated output'))
+                  return
+                }
                 const stamped = { ...caption, at: stamp(caption.id, message.start_ms) }
                 await onCaption(stamped).catch(() => {})
                 send(stamped)
@@ -285,7 +300,7 @@ export function attachVoice(socket, store, tasks, onLive, onCaption = async () =
             }
             else if (message.type === 'voice.provider-error') send(message)
           },
-        }, lifetime.signal, openaiLiveProvider, rtc.connection)
+        }, lifetime.signal, liveProvider, rtc.connection)
         if (lifetime.signal.aborted) return
         onLive({ completed: () => live.completed(), replayOwed, milestone, notice })
         send({ type: 'ready', answer: rtc.answer })

@@ -406,9 +406,10 @@ async function finishHandoff($) {
   if (route && route.state !== 'coding') return
   const captionIds = route?.userCaptionIds ?? null
   const state = history.handoffReply(handoff.key, captionIds)
-  // Returning from speaking to listening ends the acknowledgement before Composer finalizes its
-  // transcript on standby. That playback transition, or standby without an acknowledgement, releases it.
-  if (!state?.ready && !['standby', 'idle'].includes(media.phase)) return
+  // Playback, not caption completion, releases the request. A silent handoff has
+  // no acknowledgement row to finish; it can proceed while voice is listening.
+  // Conversely, final text can arrive before its audio has finished playing.
+  if (!['listening', 'standby', 'idle', 'error', 'offline'].includes(media.phase)) return
   // Claude's native request is the user bubble. Capture the voice's finished reply before that row
   // is first drawn; Desktop does not redraw an existing UserMessage when the note changes later.
   history.attach(handoff.key, Date.now(), captionIds)
@@ -1139,12 +1140,11 @@ export function register(on) {
   })
 
   on('turn.start', async ($, e, next) => {
-    if (e.agentId === undefined) {
-      sessionFresh = false
-      claudeTurn = e.turnId
-      redraw($)
-    }
-    if (voiceTask?.turnId && voiceTask.turnId !== e.turnId && e.agentId === undefined) await abandonVoiceTask($)
+    if (e.agentId !== undefined) return next(e)
+    sessionFresh = false
+    claudeTurn = e.turnId
+    redraw($)
+    if (voiceTask?.turnId && voiceTask.turnId !== e.turnId) await abandonVoiceTask($)
     if (voiceTask?.admitted && !voiceTask.turnId && e.text === voiceTask.text) {
       voiceTask.turnId = e.turnId
       await postBridge($, '/api/claude/started', { id: voiceTask.id, sessionId, turnId: e.turnId }).catch(() => show($, vt('status.resultBridgeUnavailable')))

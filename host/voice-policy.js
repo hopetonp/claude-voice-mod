@@ -50,7 +50,9 @@ export function liveInstructions({ responseDetail = 'concise', plainLanguageSumm
 export function gptLiveInstructions(options = {}) {
   return [liveInstructions(options),
     '',
-    `Backchannel policy: ${options.backchannelEnabled ? 'Use occasional brief listening acknowledgments without competing with the user.' : 'Avoid listening sounds and filler acknowledgments while the user is talking.'}`,
+    `Backchannel policy: ${options.backchannelEnabled === true
+      ? 'Give occasional brief listening sounds only while the user is actively speaking. Do not make listening sounds during pauses, silence, background noise, or while waiting for a coding result.'
+      : 'Do not produce any backchannel interjections. Backchanneling is entirely disallowed, including during user speech, pauses, silence, and while waiting for a coding result. Do not make listening sounds such as “mm” or “mm-hmm”. Stay silent until it is your turn to answer fresh user speech or report a new backend update.'}`,
     'Interruption policy: Stop speaking when the user interrupts and listen. Interrupting speech alone does not cancel coding work; a request to stop or change that work needs backend action.',
     'Delegation policy:',
     'Backend tools:',

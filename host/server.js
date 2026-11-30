@@ -10,6 +10,7 @@ import { createVoiceDisplaySettings } from './voice-display-settings.js'
 import { checkForUpdate, createUpdateInstalls } from './update-check.js'
 import { createTaskLedger } from './task-ledger.js'
 import { unstartedClaimExpired } from './claim-recovery.js'
+import { traceTaskPersistence } from './task-diagnostics.js'
 import { recordSubmissionRejection } from './submission-rejection.js'
 import { createClaudeTaskRecovery } from './claude-task-recovery.js'
 import { createResultLedger } from './result-ledger.js'
@@ -122,6 +123,7 @@ const availableConnections = () => {
   const shared = providerStore.get('openai')
   const connection = { id: 'pipeline', name: 'Voice pipeline', mode: 'pipeline', pipeline: selected,
     classifierEnabled: providerStore.classifier().enabled,
+    ignoreUnaddressedSpeech: providerStore.classifier().enabled && providerStore.classifier().ignoreUnaddressedSpeech === true,
     plainLanguageSummaries: providerStore.get(providerStore.selectedProvider()).plainLanguageSummaries,
     inputSampleRate: recognizer.inputSampleRate, voiceStandbySec: shared.voiceStandbySec,
     statusSounds: shared.statusSounds, assistantOrbEnabled: shared.assistantOrbEnabled }
@@ -132,7 +134,7 @@ const availableConnections = () => {
 const taskOf = sessionId => sessionId ? taskLedger.get(sessionId) : null
 const settlingTasks = new Set()
 const active = task => !!task && (settlingTasks.has(task.sessionId) || !['complete', 'aborted', 'failed', 'reviewed'].includes(task.status))
-const persistTask = task => taskLedger.save(task)
+const persistTask = traceTaskPersistence(task => taskLedger.save(task), taskOf)
 // An uncertain submit is never replayed. Once the claim has failed to produce a
 // turn, fail that request so it cannot steer or block every later request.
 async function releaseExpiredClaim(sessionId) {

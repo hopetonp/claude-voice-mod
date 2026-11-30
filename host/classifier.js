@@ -5,5 +5,5 @@ export async function classifyForVoice(store, utterance, context, signal, fetche
   const selected = store.classifier()
   if (!selected.enabled) throw new Error('Spoken request classifier is off')
   return classifySpokenRequest({ provider: selected.provider,
-    model: selected.model, key: store.classifierCredential(selected.provider), utterance, context, signal, fetcher })
+    model: selected.model, ignoreUnaddressedSpeech: selected.ignoreUnaddressedSpeech === true, key: store.classifierCredential(selected.provider), utterance, context, signal, fetcher })
 }

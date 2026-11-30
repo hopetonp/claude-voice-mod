@@ -17,7 +17,8 @@ export async function createSettings(path, env = process.env) {
     ? { enabled: saved.classifier.enabled === true
         && (saved.classifier.provider !== 'openai' || saved.classifier.model === 'gpt-6-luna'),
       provider: saved.classifier.provider,
-      model: saved.classifier.provider === 'openai' ? 'gpt-6-luna' : saved.classifier.model || 'jev-latest' }
+      model: saved.classifier.provider === 'openai' ? 'gpt-6-luna' : saved.classifier.model || 'jev-latest',
+      ...(saved.classifier.ignoreUnaddressedSpeech === true ? { ignoreUnaddressedSpeech: true } : {}) }
     : { ...classifierDefaults };
   const classifierCredential = provider => provider === 'jev'
     ? saved.classifierKeys?.jev || env.TYPESAFE_API_KEY || ''
@@ -161,9 +162,9 @@ export async function createSettings(path, env = process.env) {
       if (!changes || typeof changes !== 'object' || Array.isArray(changes)) throw new Error('Invalid classifier settings');
       const next=classifier();
       for (const [field,value] of Object.entries(changes)) {
-        if (field === 'enabled') {
+        if (field === 'enabled' || field === 'ignoreUnaddressedSpeech') {
           if (typeof value !== 'boolean') throw new Error('Invalid classifier setting');
-          next.enabled=value;
+          next[field]=value;
         } else if (field === 'provider' || field === 'model') {
           if (typeof value !== 'string' || value.length > 128 || /[\r\n]/.test(value)) throw new Error('Invalid classifier field');
           next[field]=value.trim();

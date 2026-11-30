@@ -4,7 +4,7 @@ import { WebSocket } from 'ws'
 import { openStsChannel, openaiStsProvider, xaiStsProvider, geminiStsProvider,
   listRealtimeTranscriptionModels, spokenRequestClassifierTool } from '@voicemesh/composer/server'
 import { codingCalls, codingTools, endConversationTool, runCodingCall } from './sts-task-tools.js'
-import { codingResultText, stoppedCodingResult, liveInstructions, noHandoffTalk, spokenTechnicalText } from './voice-policy.js'
+import { codingAcknowledgement, codingResultText, stoppedCodingResult, liveInstructions, noHandoffTalk, spokenTechnicalText } from './voice-policy.js'
 import { claudeUserName } from './claude-user.js'
 import { classifyForVoice } from './classifier.js'
 import { createStreamingCaptions } from './streaming-captions.js'
@@ -31,6 +31,8 @@ export function attachRealtimeVoice(socket, store, tasks, onLive, onCaption = as
   const lifetime = new AbortController()
   let channel, rtc, provider, streamingCaptions
   let started = false
+  let isXai = false
+  const xaiToolArguments = new Map()
   let responseActive = false
   let playbackBusy = false
   let userSpeaking = false
@@ -40,6 +42,8 @@ export function attachRealtimeVoice(socket, store, tasks, onLive, onCaption = as
   let toolBusy = false
   let endConversationEnabled = false
   let classifierEnabled = false
+  let ignoreUnaddressedSpeech = false
+  let ignoredTurn = false
   let classifiedCodingRequest = ''
   let classifierContinuation = false
   let pendingSpokenReply = false
@@ -120,6 +124,7 @@ export function attachRealtimeVoice(socket, store, tasks, onLive, onCaption = as
       pendingMilestone = null
       if (!milestone.current()) return
     }
+    ignoredTurn = false
     milestoneResponse = true
     responseActive = true
     try {
@@ -152,6 +157,7 @@ export function attachRealtimeVoice(socket, store, tasks, onLive, onCaption = as
     if (replaying || toolBusy || !channel || responseActive || playbackBusy || userSpeaking || pendingResult || lifetime.signal.aborted) return
     const row = tasks.owed().find(item => !replayed.has(item.playbackId))
     if (!row) { await announceMilestone(); return }
+    ignoredTurn = false
     replaying = true
     replayed.add(row.playbackId)
     pendingResult = { playbackId: row.playbackId, responseId: null,
@@ -184,6 +190,8 @@ export function attachRealtimeVoice(socket, store, tasks, onLive, onCaption = as
     } finally { replaying = false }
   }
   const receive = async event => {
+    if (ignoreUnaddressedSpeech && event.type === 'input_audio_buffer.speech_started') ignoredTurn = false
+    if (ignoredTurn && /^(?:response\.|output_audio_buffer\.)/.test(event.type)) return
     if (event.type === 'voice.provider-error') { send(event); return }
     if (event.type === 'voice.interaction-status') {
       if (deferGeminiCodingReceipt && event.status === 'IDLE' && !classifierContinuation
@@ -217,12 +225,18 @@ export function attachRealtimeVoice(socket, store, tasks, onLive, onCaption = as
         event.type.endsWith('.completed') ? 'final' : 'update')
     }
     if (event.type === 'response.created' && typeof event.response?.id === 'string') {
+      xaiToolArguments.clear()
       streamingCaptions?.suppress()
       began(event.response.id)
       responseActive = true
       playbackBusy = true
       if (pendingResult && !pendingResult.responseId) pendingResult.responseId = event.response.id
       if (milestoneResponse && !milestoneResponseId) milestoneResponseId = event.response.id
+    }
+    if (isXai && event.type === 'response.function_call_arguments.done'
+      && typeof event.call_id === 'string' && event.call_id && typeof event.name === 'string'
+      && typeof event.arguments === 'string' && xaiToolArguments.size < 32) {
+      xaiToolArguments.set(event.call_id, event)
     }
     if (event.type === 'input_audio_buffer.speech_started') {
       userSpeaking = true
@@ -259,14 +273,25 @@ export function attachRealtimeVoice(socket, store, tasks, onLive, onCaption = as
     }
     responseActive = false
     const response = event.response
+    let toolResponse = response
+    if (isXai) {
+      // xAI sends the completed arguments separately. Batch them at response.done
+      // and let codingCalls deduplicate any calls also present in the response.
+      const calls = [...xaiToolArguments.values()]
+        .filter(call => !call.response_id || call.response_id === response?.id)
+        .map(call => ({ type: 'function_call', call_id: call.call_id, name: call.name, arguments: call.arguments }))
+      xaiToolArguments.clear()
+      toolResponse = { ...response, status: response?.status ?? 'completed',
+        output: [...calls, ...(Array.isArray(response?.output) ? response.output : [])] }
+    }
     const wasMilestone = milestoneResponse && milestoneResponseId === response?.id
     if (wasMilestone) { milestoneResponse = false; milestoneResponseId = null }
-    const wasReplay = pendingResult?.responseId === response?.id
-    if (pendingResult?.responseId === response?.id) {
+    const wasReplay = !!pendingResult && pendingResult.responseId === response?.id
+    if (pendingResult && pendingResult.responseId === response?.id) {
       pendingResult.completed = response.status === 'completed'
       await settleResult()
     }
-    const calls = wasMilestone ? [] : codingCalls(response, handledCalls, endConversationEnabled, classifierEnabled)
+    const calls = wasMilestone || wasReplay ? [] : codingCalls(toolResponse, handledCalls, endConversationEnabled, classifierEnabled)
     // Gemini finishes ordinary speech with an empty output array; its words arrive separately
     // as an audio transcript. A spoken reply without a tool call closes the user's voice turn.
     const spoke = spokenResponseIds.delete(response?.id) || !!assistantText.get(response?.id)?.trim()
@@ -284,7 +309,7 @@ export function attachRealtimeVoice(socket, store, tasks, onLive, onCaption = as
       classifierContinuation = false
     if (calls.length && !pendingResult) {
       const classifierRequestedThisRound = calls.some(call => call.name === spokenRequestClassifierTool.name)
-      const end = calls.find(call => {
+      const end = ignoreUnaddressedSpeech && classifierRequestedThisRound ? undefined : calls.find(call => {
         if (call.name !== 'end_conversation') return false
         try {
           const args = JSON.parse(call.arguments)
@@ -296,6 +321,7 @@ export function attachRealtimeVoice(socket, store, tasks, onLive, onCaption = as
       // Tool admission and provider commands run outside the inbound callback so audio can keep flowing.
       actions = actions.then(async () => {
         const outputs = []
+        let dispatchStatus
         for (const call of calls) {
           if (call.name === spokenRequestClassifierTool.name) {
             let result
@@ -310,9 +336,20 @@ export function attachRealtimeVoice(socket, store, tasks, onLive, onCaption = as
               const route = await (services.classify ?? classifyForVoice)(store, utterance, context, lifetime.signal)
               result = { route }
               classifiedCodingRequest = route === 'coding' ? utterance : ''
-              classifierContinuation = true
+              classifierContinuation = route !== 'ignore'
+              if (route === 'ignore' && ignoreUnaddressedSpeech) {
+                ignoredTurn = true
+                classifiedCodingRequest = ''; pendingSpokenReply = false
+                takeSpoken()
+                if (pendingTurns.length && turns) await turns.settle(pendingTurns.shift(), { state: 'voice' })
+              }
             } catch { result = { error: 'Classifier unavailable; use your existing routing judgment' } }
             outputs.push({ type: 'function_call_output', call_id: call.call_id, output: JSON.stringify(result) })
+            continue
+          }
+          if (ignoredTurn) {
+            outputs.push({ type: 'function_call_output', call_id: call.call_id,
+              output: JSON.stringify({ route: 'ignore' }) })
             continue
           }
           if (classifierRequestedThisRound && call.name === 'dispatch_coding_task') {
@@ -324,6 +361,7 @@ export function attachRealtimeVoice(socket, store, tasks, onLive, onCaption = as
           const line = call.name === 'dispatch_coding_task' ? takeSpoken() : ''
           if (call.name === 'dispatch_coding_task') { classifiedCodingRequest = ''; pendingSpokenReply = false }
           const result = await runCodingCall(call, tasks, lifetime.signal, line)
+          if (call.name === 'dispatch_coding_task') dispatchStatus = result.status
           if (call.name === 'dispatch_coding_task' && pendingTurns.length && turns) {
             const id = pendingTurns.shift()
             await turns.settle(id, result.status === 'queued'
@@ -339,15 +377,32 @@ export function attachRealtimeVoice(socket, store, tasks, onLive, onCaption = as
         }
         if (outputs.length === 0) return
         await waitForPlayback()
+        if (ignoredTurn) {
+          // Complete tool bookkeeping without asking for speech. Gemini Extended Thinking
+          // may still generate a continuation; receive() discards it until new user speech.
+          if (provider.toolResponseStartsResponse) await channel.send({ type: 'voice.tool-results', event_id: randomUUID(),
+            items: outputs.map(item => ({ ...item, scheduling: 'SILENT' })) })
+          else for (const item of outputs) await channel.send({ type: 'conversation.item.create', item })
+          responseActive = false
+          return
+        }
         if (provider.toolResponseStartsResponse) {
           await channel.send({ type: 'voice.tool-results', event_id: randomUUID(), items: outputs })
           responseActive = true
         } else {
           for (const item of outputs) await channel.send({ type: 'conversation.item.create', item })
+          let instructions = classifierRequestedThisRound
+            ? 'The classifier result is routing advice. Answer the user, ask for clarification, or call the coding tool using the original words. Do not classify this same turn again.'
+            : 'Acknowledge the coding request once if needed. Admission is not completion. Do not call tools or poll; the host supplies the result later.'
+          if (isXai) {
+            if (classifierRequestedThisRound) instructions += ' If the route is coding, call dispatch_coding_task before speaking. A classification is not a work receipt.'
+            else if (dispatchStatus === 'not-confirmed') instructions = 'Briefly tell the user you could not confirm that their request started. Do not claim work is underway or retry it.'
+            else if (dispatchStatus) instructions = 'If you have already acknowledged this request, do not repeat it. Otherwise give one brief acknowledgment that fits what the user asked. Do not claim work has started or finished. Wait for the result without calling tools or polling.'
+            else instructions = 'Answer the user’s question from the supplied tool result. Do not call tools or claim you started any work.'
+            instructions += ` ${codingAcknowledgement} ${noHandoffTalk}`
+          }
           await channel.send({ type: 'response.create', event_id: randomUUID(), response: {
-            instructions: classifierRequestedThisRound
-              ? 'The classifier result is routing advice. Answer the user, ask for clarification, or call the coding tool using the original words. Do not classify this same turn again.'
-              : 'Acknowledge the coding request once if needed. Admission is not completion. Do not call tools or poll; the host supplies the result later.',
+            instructions,
           } })
           responseActive = true
         }
@@ -385,10 +440,12 @@ export function attachRealtimeVoice(socket, store, tasks, onLive, onCaption = as
           || (event.provider === 'openai' ? typeof event.offer !== 'string' : event.offer !== undefined)) throw new Error('Invalid realtime start')
         started = true
         provider = available[event.provider]
+        isXai = event.provider === 'xai' && provider.id === 'grok'
         const { key, model, voice, transcriptionModel, responseDetail, plainLanguageSummaries, backchannelEnabled,
           endConversationEnabled: ending } = store.get(event.provider)
         endConversationEnabled = ending === true
         classifierEnabled = store.classifier?.().enabled === true
+        ignoreUnaddressedSpeech = classifierEnabled && store.classifier().ignoreUnaddressedSpeech === true
         deferGeminiCodingReceipt = provider.id === 'gemini'
           && model.replace(/^models\//, '') === 'gemini-3.8-live-extended-thinking'
         if (!key || !model || !voice) throw new Error('Realtime provider is not configured')
@@ -398,9 +455,10 @@ export function attachRealtimeVoice(socket, store, tasks, onLive, onCaption = as
           if (!captionModel) throw new Error('No accessible OpenAI transcription model')
         }
         const settings = { key, model, voice, transcriptionModel: captionModel, silenceSec: 1, thinking: false,
-          instructions: `${liveInstructions({ responseDetail, plainLanguageSummaries, backchannelEnabled, userName: await userName() })} Use dispatch_coding_task for coding or repository requests. Use get_coding_task_status only for an explicit status question. Use get_last_output when asked to repeat saved coding output; never rerun work just to read it back. These tools connect to the active Claude coding session.${classifierEnabled ? ' For each completed new user request, call classify_spoken_request before deciding whether to answer, ask for clarification, or dispatch coding work. Follow its route and pass the user’s original words to the coding tool.' : ''}${endConversationEnabled ? ' When the user asks to end voice or says goodbye, say a brief goodbye and call end_conversation silently. Ending voice leaves coding work running.' : ''}`,
+          instructions: `${liveInstructions({ responseDetail, plainLanguageSummaries, backchannelEnabled, userName: await userName() })} Use dispatch_coding_task for coding or repository requests. Use get_coding_task_status only for an explicit status question. Use get_last_output when asked to repeat saved coding output; never rerun work just to read it back. These tools connect to the active Claude coding session.${classifierEnabled ? ' For each completed new user request, call classify_spoken_request before deciding whether to answer, ask for clarification, or dispatch coding work. Follow its route and pass the user’s original words to the coding tool.' : ''}${ignoreUnaddressedSpeech ? ' Remain silent until classification returns. If the route is ignore, silently discard that speech, do not acknowledge it or call coding tools, and continue listening.' : ''}${endConversationEnabled ? ' When the user asks to end voice or says goodbye, say a brief goodbye and call end_conversation silently. Ending voice leaves coding work running.' : ''}`,
           tools: [...codingTools, ...(classifierEnabled ? [spokenRequestClassifierTool] : []), ...(endConversationEnabled ? [endConversationTool] : [])], startupHistory: history(), commands: { timeoutMs: 10000, maxPending: 32 },
           connectTimeoutMs: 15000, maxQueuedBytes: 4 * 1024 * 1024, closeTimeoutMs: 5000 }
+        if (isXai) settings.instructions += ' For a request that requires coding work, call dispatch_coding_task and wait for its result before acknowledging the work. Saying you will do it does not submit the request.'
         if (provider.webrtc) rtc = await provider.webrtc.connect(settings, event.offer, lifetime.signal)
         channel = await openChannel(settings, { record: async () => {}, receive },
           lifetime.signal, provider, rtc?.connection)

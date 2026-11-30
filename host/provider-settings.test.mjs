@@ -83,3 +83,19 @@ test('streaming captions are opt-in and persist a separate model with the existi
     await assert.rejects(loaded.save({ id: 'gemini', streamingCaptions: 'true' }), /Invalid/)
   } finally { await rm(root, { recursive: true, force: true }) }
 })
+
+
+test('ignoring background speech is off by default and persists only when selected', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'voice-ignore-'))
+  try {
+    const path = join(root, 'providers.json'), store = await createSettings(path, {})
+    assert.notEqual(store.classifier().ignoreUnaddressedSpeech, true)
+    await assert.rejects(store.saveClassifier({ ignoreUnaddressedSpeech: 'true' }), /Invalid classifier/)
+    await store.saveClassifierCredential('fixture')
+    await store.saveClassifier({ enabled: true, ignoreUnaddressedSpeech: true })
+    const restored = await createSettings(path, {})
+    assert.equal(restored.classifier().ignoreUnaddressedSpeech, true)
+    await restored.saveClassifier({ ignoreUnaddressedSpeech: false })
+    assert.notEqual((await createSettings(path, {})).classifier().ignoreUnaddressedSpeech, true)
+  } finally { await rm(root, { recursive: true, force: true }) }
+})

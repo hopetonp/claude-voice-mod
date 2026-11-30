@@ -33,7 +33,11 @@ async function exerciseRecovery(task) {
   }
 
   await handlers.get('session.start')($, {}, async () => {})
+  await new Promise(setImmediate)
   if (task.status === 'claimed') {
+    const subagentStart = { text: task.text, turnId: 'subagent-turn', agentId: 'subagent' }
+    await handlers.get('turn.start')($, subagentStart, async event => assert.equal(event, subagentStart))
+    assert.equal(posts.length, 0, 'a matching subagent prompt cannot claim the voice request')
     await handlers.get('turn.start')($, { text: task.text, turnId: 'turn-one' }, async () => {})
   }
   await handlers.get('turn.complete')($, {
@@ -45,6 +49,7 @@ async function exerciseRecovery(task) {
     ? ['/api/claude/started', '/api/claude/result']
     : ['/api/claude/result'])
   assert.equal(posts.at(-1).body.text, 'Claude finished the coding task.')
+  assert.ok(posts.every(({ body }) => body.turnId === 'turn-one'))
 }
 
 test('a running voice-owned turn survives Mod reload without resubmission', async () => {
@@ -287,6 +292,7 @@ async function orphanHarness(tag) {
     } },
   }
   await handlers.get('session.start')($, {}, async () => {})
+  await new Promise(setImmediate)
   return { handlers, $, posts, tick: async () => { clock(); await new Promise(setImmediate) }, polls: () => polls }
 }
 

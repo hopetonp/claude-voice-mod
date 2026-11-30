@@ -826,7 +826,7 @@ const server = createServer(async (request, response) => {
       const { sessionId } = await readJson(request)
       const params = new URLSearchParams({ theme: await claudeDesktopTheme(), locale: await claudeDesktopLocale(),
         sessionId: typeof sessionId === 'string' && sessionId ? sessionId : sessions.selected() ?? '' })
-      const page = `http://localhost:${server.address().port}/setup/?${params}`
+      const page = `http://127.0.0.1:${server.address().port}/setup/?${params}`
       await openSettingsWindow(page, { onClosed: settingsClosed })
       send(response, 200, { ok: true })
       return

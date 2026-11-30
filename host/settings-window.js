@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
+import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
@@ -13,29 +14,64 @@ export function settingsWindowBinary(platform = process.platform, env = process.
     .filter(Boolean).find(existsSync) ?? null
 }
 
-// Launches still running. The first is the window itself; a later launch hands its URL to that window
-// through Tauri's single-instance hook and exits, so the window has closed once none is left.
-const running = new Set()
+export function createSettingsWindowController({ launch = spawn, findBinary = settingsWindowBinary } = {}) {
+  let current = null
+  let queue = Promise.resolve()
+  let stopped = false
 
-// onClosed runs once the settings window has closed.
-export async function openSettingsWindow(url, { onClosed } = {}) {
-  const binary = settingsWindowBinary()
-  if (!binary) throw new Error('VoiceMesh settings window is not built; run npm run settings:window:build')
-  // Each launch focuses the existing window through Tauri's single-instance hook.
-  // It keeps unsaved form state when the URL is unchanged, and updates Claude's theme or locale when it changes.
-  const child = spawn(binary, [url], { stdio: 'ignore', windowsHide: true })
-  await new Promise((resolve, reject) => {
-    child.once('spawn', resolve)
-    child.once('error', reject)
-  })
-  running.add(child)
-  child.once('exit', () => {
-    running.delete(child)
-    if (!running.size) onClosed?.()
-  })
-  child.unref()
+  const close = async window => {
+    if (window.child.exitCode !== null || window.child.signalCode !== null) {
+      await window.exited
+      return
+    }
+    window.child.kill('SIGTERM')
+    const deadline = setTimeout(() => window.child.kill('SIGKILL'), 2000)
+    try { await window.exited } finally { clearTimeout(deadline) }
+  }
+
+  const toggle = (url, { onClosed } = {}) => {
+    const operation = queue.then(async () => {
+      if (stopped) throw new Error('VoiceMesh is shutting down')
+      if (current) {
+        const previous = current
+        const alreadyExiting = previous.child.exitCode !== null || previous.child.signalCode !== null
+        await close(previous)
+        if (!alreadyExiting && previous.url === url) return
+        if (stopped) throw new Error('VoiceMesh is shutting down')
+      }
+      const binary = findBinary()
+      if (!binary) throw new Error('VoiceMesh settings window is not built; run npm run settings:window:build')
+      const child = launch(binary, [url], { stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true })
+      const exited = Promise.withResolvers()
+      const ready = Promise.withResolvers()
+      const window = { child, url, exited: exited.promise }
+      current = window
+      const output = createInterface({ input: child.stdout })
+      output.on('line', line => { if (line === 'settings-ready') ready.resolve() })
+      child.once('error', ready.reject)
+      child.once('close', () => {
+        if (current === window) current = null
+        exited.resolve()
+        ready.reject(new Error('Voice settings exited before the window was ready'))
+        onClosed?.()
+      })
+      const deadline = setTimeout(() => ready.reject(new Error('Voice settings did not become ready')), 10000)
+      try { await ready.promise }
+      catch (error) {
+        await close(window)
+        throw error
+      } finally { clearTimeout(deadline); output.close() }
+    })
+    queue = operation.catch(() => {})
+    return operation
+  }
+
+  return { toggle, stop() {
+    stopped = true
+    if (current) current.child.kill('SIGTERM')
+  } }
 }
 
-export function stopSettingsWindows() {
-  for (const child of running) child.kill('SIGTERM')
-}
+const settingsWindows = createSettingsWindowController()
+export const openSettingsWindow = settingsWindows.toggle
+export const stopSettingsWindows = settingsWindows.stop

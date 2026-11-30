@@ -1,7 +1,13 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use tauri::{Manager, PhysicalPosition, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
-use voicemesh_desktop::{configure_settings_window, SettingsState};
+
+#[tauri::command]
+fn settings_ready(window: WebviewWindow) -> Result<(), String> {
+    window.show().map_err(|error| error.to_string())?;
+    println!("settings-ready");
+    window.set_focus().map_err(|error| error.to_string())
+}
 
 #[cfg(target_os = "macos")]
 fn round_native_mac_window(window: &WebviewWindow) {
@@ -195,25 +201,8 @@ fn main() {
         std::process::exit(2);
     });
 
-    configure_settings_window(tauri::Builder::default())
-        .plugin(tauri_plugin_single_instance::init(|app, args, _| {
-            if let Some(window) = app.get_webview_window("settings") {
-                if let Some(url) = args.get(1).and_then(|value| parse_settings_url(value).ok()) {
-                    if window.url().ok().as_ref() != Some(&url) {
-                        app.state::<SettingsState>().prepare_reload();
-                        let _ = window.hide();
-                        let _ = window.navigate(url);
-                    }
-                }
-                place_over_invoking_screen(&window);
-                let _ = window.set_always_on_top(true);
-                if app.state::<SettingsState>().is_ready() {
-                    let _ = window.show();
-                    let _ = window.unminimize();
-                    let _ = window.set_focus();
-                }
-            }
-        }))
+    tauri::Builder::default()
+        .invoke_handler(tauri::generate_handler![settings_ready])
         .setup(move |app| {
             let builder = WebviewWindowBuilder::new(app, "settings", WebviewUrl::External(url.clone()))
                 .title("Voice settings")
@@ -227,6 +216,8 @@ fn main() {
                 .focused(false);
             #[cfg(target_os = "macos")]
             let builder = builder
+                // Give Settings its own persistent store instead of reusing the default WebKit profile.
+                .data_store_identifier([0x5b, 0xba, 0xa9, 0x93, 0xd1, 0x04, 0x43, 0xe5, 0xb0, 0x7b, 0x3d, 0xcf, 0x6c, 0x5e, 0x64, 0x9e])
                 .decorations(false)
                 .transparent(true);
             #[cfg(target_os = "windows")]

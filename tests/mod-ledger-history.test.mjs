@@ -22,7 +22,7 @@ test('voice history waits for the user row before starting the reply row', async
   ]
   const $ = {
     env: { get: async () => '/tmp' },
-    fs: { read: async () => JSON.stringify({ url: 'http://voice.test', token: 'test-token' }) },
+    fs: { read: async () => JSON.stringify({ url: 'http://127.0.0.1:1234', token: 'test-token' }) },
     session: { id: async () => 'claude-session' },
     command: { register: async () => {}, run: async ({ args }) => {
       started.push(args)
@@ -77,7 +77,7 @@ test('a completed voice exchange releases a prior unanswered caption and both ap
   ]
   const $ = {
     env: { get: async () => '/tmp' },
-    fs: { read: async () => JSON.stringify({ url: 'http://voice.test', token: 'test-token' }) },
+    fs: { read: async () => JSON.stringify({ url: 'http://127.0.0.1:1234', token: 'test-token' }) },
     session: { id: async () => 'claude-session' },
     command: { register: async () => {}, run: async ({ args }) => {
       visible.push(args.replace(/^you /, 'You: ').replace(/^voice /, 'Voice: '))
@@ -122,7 +122,7 @@ test('voice-only turns pass an older coding route and appear before standby', as
   ]
   const $ = {
     env: { get: async () => '/tmp' },
-    fs: { read: async () => JSON.stringify({ url: 'http://voice.test', token: 'test-token' }) },
+    fs: { read: async () => JSON.stringify({ url: 'http://127.0.0.1:1234', token: 'test-token' }) },
     session: { id: async () => 'claude-session' },
     command: { register: async () => {}, run: async ({ args }) => {
       visible.push(args.replace(/^you /, 'You: ').replace(/^voice /, 'Voice: '))
@@ -167,7 +167,7 @@ test('the Mod keeps consecutive ledger turns distinct and omits delegated prompt
   let rows = []
   const $ = {
     env: { get: async () => '/tmp' },
-    fs: { read: async () => JSON.stringify({ url: 'http://voice.test', token: 'test-token' }) },
+    fs: { read: async () => JSON.stringify({ url: 'http://127.0.0.1:1234', token: 'test-token' }) },
     session: { id: async () => 'claude-session' },
     command: { register: async () => {}, run: async ({ args }) => {
       visible.push(args.replace(/^you /, 'You: ').replace(/^voice /, 'Voice: '))
@@ -220,7 +220,7 @@ test('a Mod reload in the middle of an utterance shows the whole utterance once 
   let rows = []
   const $ = {
     env: { get: async () => '/tmp' },
-    fs: { read: async () => JSON.stringify({ url: 'http://voice.test', token: 'test-token' }) },
+    fs: { read: async () => JSON.stringify({ url: 'http://127.0.0.1:1234', token: 'test-token' }) },
     session: { id: async () => 'claude-session' },
     command: { register: async () => {}, run: async ({ args }) => {
       visible.push(args.replace(/^you /, 'You: ').replace(/^voice /, 'Voice: '))
@@ -277,7 +277,7 @@ test('a reload does not repost captions whose saved entries were evicted', async
   const saved = [{ id: 'kept', line: 'Voice: A caption the saved history still knows', posted: 40, final: true }]
   const $ = {
     env: { get: async () => '/tmp' },
-    fs: { read: async () => JSON.stringify({ url: 'http://voice.test', token: 'test-token' }) },
+    fs: { read: async () => JSON.stringify({ url: 'http://127.0.0.1:1234', token: 'test-token' }) },
     session: { id: async () => 'claude-session' },
     command: { register: async () => {}, run: async ({ args }) => {
       visible.push(args.replace(/^you /, 'You: ').replace(/^voice /, 'Voice: '))
@@ -313,7 +313,7 @@ test('the saved history keeps one entry per caption', async () => {
   let revision = 0
   const $ = {
     env: { get: async () => '/tmp' },
-    fs: { read: async () => JSON.stringify({ url: 'http://voice.test', token: 'test-token' }) },
+    fs: { read: async () => JSON.stringify({ url: 'http://127.0.0.1:1234', token: 'test-token' }) },
     session: { id: async () => 'claude-session' },
     command: { register: async () => {}, run: async () => ({ text: '' }) },
     store: { get: async () => saved.at(-1) ?? [], set: async (_key, value) => { saved.push(value) } },
@@ -363,7 +363,7 @@ test('finished conversation captions become /voice-said bubble rows without a mo
   let rows = []
   const $ = {
     env: { get: async () => '/tmp' },
-    fs: { read: async () => JSON.stringify({ url: 'http://voice.test', token: 'test-token' }) },
+    fs: { read: async () => JSON.stringify({ url: 'http://127.0.0.1:1234', token: 'test-token' }) },
     session: { id: async () => 'claude-session' },
     command: {
       register: async () => {},
@@ -417,7 +417,7 @@ test('a caption the host marks final shows on the next tick', async () => {
   let rows = []
   const $ = {
     env: { get: async () => '/tmp' },
-    fs: { read: async () => JSON.stringify({ url: 'http://voice.test', token: 'test-token' }) },
+    fs: { read: async () => JSON.stringify({ url: 'http://127.0.0.1:1234', token: 'test-token' }) },
     session: { id: async () => 'claude-session' },
     command: { register: async () => {}, run: async ({ args }) => {
       logged.push(args.replace(/^you /, 'You: ').replace(/^voice /, 'Voice: '))
@@ -461,7 +461,7 @@ test('a ledger caption that grows after its bubble was written posts only the ne
   let rows = []
   const $ = {
     env: { get: async () => '/tmp' },
-    fs: { read: async () => JSON.stringify({ url: 'http://voice.test', token: 'test-token' }) },
+    fs: { read: async () => JSON.stringify({ url: 'http://127.0.0.1:1234', token: 'test-token' }) },
     session: { id: async () => 'claude-session' },
     command: { register: async () => {}, run: async ({ args }) => {
       visible.push(args.replace(/^you /, 'You: ').replace(/^voice /, 'Voice: '))
@@ -523,7 +523,7 @@ test("a last word transcribed late joins the user's bubble ahead of the voice's 
   let phase = 'speaking'
   const $ = {
     env: { get: async () => '/tmp' },
-    fs: { read: async () => JSON.stringify({ url: 'http://voice.test', token: 'test-token' }) },
+    fs: { read: async () => JSON.stringify({ url: 'http://127.0.0.1:1234', token: 'test-token' }) },
     session: { id: async () => 'claude-session', cwd: async () => '/p/project' },
     command: { register: async () => {}, run: async ({ args }) => {
       visible.push(args.replace(/^you /, 'You: ').replace(/^voice /, 'Voice: '))
@@ -574,7 +574,7 @@ for (const failure of ['throw', 'drop']) test(`a caption ${failure} stays queued
   let now = 1000
   Date.now = () => now
   const $ = {
-    env: { get: async () => '/tmp' }, fs: { read: async () => JSON.stringify({ url: 'http://voice.test', token: 'test' }) },
+    env: { get: async () => '/tmp' }, fs: { read: async () => JSON.stringify({ url: 'http://127.0.0.1:1234', token: 'test' }) },
     session: { id: async () => 'session' },
     command: { register: async () => {}, run: async ({ args }) => {
       attempts++

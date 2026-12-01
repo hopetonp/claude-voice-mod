@@ -13,7 +13,7 @@ async function mod(tag, initial, surfaces = []) {
   let clock
   const $ = {
     env: { get: async () => '/tmp' },
-    fs: { read: async () => JSON.stringify({ url: 'http://voice.test', token: 't' }) },
+    fs: { read: async () => JSON.stringify({ url: 'http://127.0.0.1:1234', token: 't' }) },
     session: { id: async () => 'session-b', cwd: async () => '/p/codex-voice-mod', surfaces: async () => surfaces },
     command: { register: async () => {} },
     store: { get: async () => [], set: async () => {} },

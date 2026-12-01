@@ -61,7 +61,7 @@ test('the originating chat receives one install request while voice is off', asy
   let poll
   const $ = {
     env: { get: async () => '/tmp' },
-    fs: { read: async () => JSON.stringify({ url: 'http://voice.test', token: 't' }) },
+    fs: { read: async () => JSON.stringify({ url: 'http://127.0.0.1:1234', token: 't' }) },
     session: { id: async () => 'owner', cwd: async () => '/project', surfaces: async () => [] },
     store: { get: async () => [], set: async () => {} },
     clock: { every(_ms, callback) { poll = callback } },

@@ -13,7 +13,7 @@ test('one tooltip dismisses on click and never retargets from Resume to another 
   let drawnNodes = []
   const $ = {
     env: { get: async () => '/tmp' },
-    fs: { read: async () => JSON.stringify({ url: 'http://voice.test', token: 'test' }) },
+    fs: { read: async () => JSON.stringify({ url: 'http://127.0.0.1:1234', token: 'test' }) },
     session: { id: async () => 'hover-session', cwd: async () => '/tmp' },
     command: { register: async () => {} },
     store: { get: async () => [], set: async () => {} },

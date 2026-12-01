@@ -8,7 +8,7 @@ test('the voice bar icons send their commands to the host', async () => {
   const posted = []
   const $ = {
     env: { get: async () => '/tmp' },
-    fs: { read: async () => JSON.stringify({ url: 'http://voice.test', token: 'test-token' }) },
+    fs: { read: async () => JSON.stringify({ url: 'http://127.0.0.1:1234', token: 'test-token' }) },
     session: { id: async () => 'claude-session' },
     command: { register: async () => {} },
     store: { get: async () => [], set: async () => {} },

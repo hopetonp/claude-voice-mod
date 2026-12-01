@@ -16,9 +16,11 @@ const connectionFile = join(dataDir, 'connection.json')
 async function hostAlive() {
   try {
     const { url, token } = JSON.parse(await readFile(connectionFile, 'utf8'))
-    if (!url || !token) return false
+    const port = typeof url === 'string' && /^http:\/\/127\.0\.0\.1:([1-9][0-9]{0,4})$/.exec(url)?.[1]
+    if (!port || Number(port) > 65535 || typeof token !== 'string' || !token) return false
     const response = await fetch(`${url}/api/state`, {
       headers: { Authorization: `Bearer ${token}` },
+      redirect: 'error',
       signal: AbortSignal.timeout(700),
     })
     return response.ok

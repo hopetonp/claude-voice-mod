@@ -20,7 +20,7 @@ test('the settings icon opens the pane in terminal and the HTML dialog in Deskto
   let saved = { id: 'openai-live', model: 'gpt-realtime', voice: 'marin', configured: true }
   const $ = {
     env: { get: async () => '/tmp' },
-    fs: { read: async () => JSON.stringify({ url: 'http://voice.test', token: 'test-token' }) },
+    fs: { read: async () => JSON.stringify({ url: 'http://127.0.0.1:1234', token: 'test-token' }) },
     session: { id: async () => 'claude-session' },
     command: { register: async () => {} },
     store: { get: async () => [], set: async () => {} },
@@ -76,7 +76,7 @@ async function startMod(name, { holdCatalog = false, holdSave = false, play = as
   let current = { id: 'openai-live', model: 'gpt-realtime', voice: 'marin', configured: true }
   const $ = {
     env: { get: async () => '/tmp' },
-    fs: { read: async () => JSON.stringify({ url: 'http://voice.test', token: 'test-token' }) },
+    fs: { read: async () => JSON.stringify({ url: 'http://127.0.0.1:1234', token: 'test-token' }) },
     session: { id: async () => 'claude-session' },
     command: { register: async () => {} },
     store: { get: async () => [], set: async () => {} },
@@ -192,7 +192,7 @@ test('chat bubbles start off; switching them on and off saves to the file the bu
   const { register } = await import('../hooks/register.js?settings-chat-bubbles')
   const handlers = new Map()
   register((name, options, handler) => handlers.set(`${name}:${options?.component ?? ''}`, handler ?? options))
-  const files = new Map([['/home/test/.claude/voicemesh-controls/connection.json', JSON.stringify({ url: 'http://voice.test', token: 't' })]])
+  const files = new Map([['/home/test/.claude/voicemesh-controls/connection.json', JSON.stringify({ url: 'http://127.0.0.1:1234', token: 't' })]])
   const $ = {
     env: { get: async () => '/home/test' },
     fs: { read: async path => { if (!files.has(path)) throw new Error('missing'); return files.get(path) },

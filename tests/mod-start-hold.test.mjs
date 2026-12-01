@@ -13,7 +13,7 @@ test('starting voice shows connecting until the page reports progress, without f
   const element = type => props => ({ type, ...props })
   const $ = {
     env: { get: async () => '/tmp' },
-    fs: { read: async () => JSON.stringify({ url: 'http://voice.test', token: 'test-token' }) },
+    fs: { read: async () => JSON.stringify({ url: 'http://127.0.0.1:1234', token: 'test-token' }) },
     session: { id: async () => 'claude-session', cwd: async () => '/p/project' },
     command: { register: async () => {} },
     store: { get: async () => [], set: async () => {} },

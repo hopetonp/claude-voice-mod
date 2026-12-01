@@ -21,7 +21,7 @@ test('voice controls load in every session while a busy bridge keeps history pen
       instances.push({ release, releaseStorage })
       const $ = {
         env: { get: async () => '/tmp' },
-        fs: { read: async () => JSON.stringify({ url: 'http://voice.test', token: 't' }) },
+        fs: { read: async () => JSON.stringify({ url: 'http://127.0.0.1:1234', token: 't' }) },
         session: { id: async () => id, cwd: async () => '/project', surfaces: async () => [] },
         store: { get: async () => { await storage; return [] }, set: async () => {} },
         clock: { every(_ms, callback) { timer = callback; timers++ } },

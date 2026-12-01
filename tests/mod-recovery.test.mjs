@@ -12,7 +12,7 @@ async function exerciseRecovery(task) {
   let submitted = 0
   const $ = {
     env: { get: async () => '/tmp' },
-    fs: { read: async () => JSON.stringify({ url: 'http://voice.test', token: 'test-token' }) },
+    fs: { read: async () => JSON.stringify({ url: 'http://127.0.0.1:1234', token: 'test-token' }) },
     session: { id: async () => 'claude-session', cwd: async () => '/p/project' },
     command: { register: async () => {} },
     store: { get: async () => [], set: async () => {} },
@@ -72,7 +72,7 @@ test('a pending Claude submission does not stop voice state polling', async () =
   const posts = []
   const $ = {
     env: { get: async () => '/tmp' },
-    fs: { read: async () => JSON.stringify({ url: 'http://voice.test', token: 'test-token' }) },
+    fs: { read: async () => JSON.stringify({ url: 'http://127.0.0.1:1234', token: 'test-token' }) },
     session: { id: async () => 'claude-session', cwd: async () => '/p/project' },
     command: { register: async () => {} },
     store: { get: async () => [], set: async () => {} },
@@ -115,7 +115,7 @@ test('a new pre-submit claim is released on Mod reload without replaying the pro
   let submitted = 0
   const $ = {
     env: { get: async () => '/tmp' },
-    fs: { read: async () => JSON.stringify({ url: 'http://voice.test', token: 'test-token' }) },
+    fs: { read: async () => JSON.stringify({ url: 'http://127.0.0.1:1234', token: 'test-token' }) },
     session: { id: async () => 'claude-session', cwd: async () => '/p/project' },
     command: { register: async () => {} },
     store: { get: async () => [], set: async () => {} },
@@ -146,7 +146,7 @@ test('a failed claim releases the Mod so the next coding request can be claimed'
   let clock
   const $ = {
     env: { get: async () => '/tmp' },
-    fs: { read: async () => JSON.stringify({ url: 'http://voice.test', token: 'test-token' }) },
+    fs: { read: async () => JSON.stringify({ url: 'http://127.0.0.1:1234', token: 'test-token' }) },
     session: { id: async () => 'claude-session', cwd: async () => '/p/project' },
     command: { register: async () => {} },
     store: { get: async () => [], set: async () => {} },
@@ -183,7 +183,7 @@ test('a cleared Claude session takes the voice for its new id when the desktop s
   const bound = []
   const $ = {
     env: { get: async () => '/tmp' },
-    fs: { read: async () => JSON.stringify({ url: 'http://voice.test', token: 'test-token' }) },
+    fs: { read: async () => JSON.stringify({ url: 'http://127.0.0.1:1234', token: 'test-token' }) },
     session: { id: async () => currentSession, cwd: async () => '/p/project' },
     command: { register: async () => {} },
     store: { get: async () => [], set: async () => {} },
@@ -214,7 +214,7 @@ test('a voice-owned tool step forwards chunks and reports only its visible miles
   const posts = []
   const $ = {
     env: { get: async () => '/tmp' },
-    fs: { read: async () => JSON.stringify({ url: 'http://voice.test', token: 'test-token' }) },
+    fs: { read: async () => JSON.stringify({ url: 'http://127.0.0.1:1234', token: 'test-token' }) },
     session: { id: async () => 'claude-session', cwd: async () => '/p/project' },
     command: { register: async () => {} },
     store: { get: async () => [], set: async () => {} },
@@ -272,7 +272,7 @@ async function orphanHarness(tag) {
   let clock
   const $ = {
     env: { get: async () => '/tmp' },
-    fs: { read: async () => JSON.stringify({ url: 'http://voice.test', token: 'test-token' }) },
+    fs: { read: async () => JSON.stringify({ url: 'http://127.0.0.1:1234', token: 'test-token' }) },
     session: { id: async () => 'claude-session', cwd: async () => '/p/project' },
     command: { register: async () => {} },
     store: { get: async () => [], set: async () => {} },
@@ -305,7 +305,7 @@ test('host-side recovery clears stale local turn ownership and admits the next r
   let clock
   const $ = {
     env: { get: async () => '/tmp' },
-    fs: { read: async () => JSON.stringify({ url: 'http://voice.test', token: 'test-token' }) },
+    fs: { read: async () => JSON.stringify({ url: 'http://127.0.0.1:1234', token: 'test-token' }) },
     session: { id: async () => 'claude-session', cwd: async () => '/p/project' },
     command: { register: async () => {} },
     store: { get: async () => [], set: async () => {} },
@@ -354,7 +354,7 @@ test('a session start before the first poll still aborts the orphaned voice turn
   let task = { id: 'voice-old', text: 'Old request', mode: 'submit', status: 'running', turnId: 'turn-gone' }
   const $ = {
     env: { get: async () => '/tmp' },
-    fs: { read: async () => JSON.stringify({ url: 'http://voice.test', token: 'test-token' }) },
+    fs: { read: async () => JSON.stringify({ url: 'http://127.0.0.1:1234', token: 'test-token' }) },
     session: { id: async () => 'claude-session', cwd: async () => '/p/project' },
     command: { register: async () => {} },
     store: { get: async () => [], set: async () => {} },

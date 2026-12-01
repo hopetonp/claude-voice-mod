@@ -173,6 +173,16 @@ function show($, next) {
 }
 const duration = voiceDuration
 
+async function readConnection($, home) {
+  const { url, token } = JSON.parse(await $.fs.read(`${home}/.claude/voicemesh-controls/connection.json`))
+  // The packaged host writes a bare IPv4 loopback origin with its bound port.
+  const port = typeof url === 'string' && /^http:\/\/127\.0\.0\.1:([1-9][0-9]{0,4})$/.exec(url)?.[1]
+  if (!port || Number(port) > 65535 || typeof token !== 'string' || !token) {
+    throw new Error('Invalid local voice host connection')
+  }
+  return { url, token }
+}
+
 async function refresh($) {
   if (polling) return
   polling = true
@@ -181,8 +191,7 @@ async function refresh($) {
       // Windows sets USERPROFILE, not HOME, unless something set HOME for the session.
       const home = await $.env.get('HOME') ?? await $.env.get('USERPROFILE')
       if (!home) throw new Error('HOME is unavailable')
-      const saved = await $.fs.read(`${home}/.claude/voicemesh-controls/connection.json`)
-      connection = JSON.parse(saved)
+      connection = await readConnection($, home)
     }
     const response = await $.http.fetch(`${connection.url}/api/state?sessionId=${encodeURIComponent(sessionId ?? "")}`, {
       headers: { Authorization: `Bearer ${connection.token}` },
@@ -963,8 +972,7 @@ let packagedHostStarting = false
 
 async function packagedHostRunning($, home) {
   try {
-    const saved = JSON.parse(await $.fs.read(`${home}/.claude/voicemesh-controls/connection.json`))
-    if (!saved.url || !saved.token) return false
+    const saved = await readConnection($, home)
     const response = await $.http.fetch(`${saved.url}/api/state`, {
       headers: { Authorization: `Bearer ${saved.token}` },
     })

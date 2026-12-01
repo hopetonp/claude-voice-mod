@@ -15,7 +15,7 @@ test('the Mod appends ordinary voice turns as model-invisible history notices', 
     transcript: '', transcriptId: '', lastReply: '', lastReplyId: '' }
   const $ = {
     env: { get: async () => '/tmp' },
-    fs: { read: async () => JSON.stringify({ url: 'http://voice.test', token: 'test-token' }) },
+    fs: { read: async () => JSON.stringify({ url: 'http://127.0.0.1:1234', token: 'test-token' }) },
     session: { id: async () => 'claude-session' },
     command: { register: async () => {} },
     store: { get: async () => saved.at(-1) ?? [], set: async (_key, value) => { saved.push(value) } },

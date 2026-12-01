@@ -28,12 +28,12 @@ test("turns draw as chat bubbles by default; with bubbles off the voice's turns 
     env: { get: async key => key === 'HOME' ? '' : '/home/test' },
     fs: { read: async path => {
       if (path === '/home/test/Library/Application Support/Claude/config.json') return JSON.stringify({ userThemeMode: theme })
-      if (path === '/home/test/.claude/voicemesh-controls/connection.json') return JSON.stringify({ url: 'http://localhost:1234', token: 'test-token' })
+      if (path === '/home/test/.claude/voicemesh-controls/connection.json') return JSON.stringify({ url: 'http://127.0.0.1:1234', token: 'test-token' })
       if (path !== '/home/test/.claude/voicemesh-controls/display.json' || file === null) throw new Error('missing')
       return file
     } },
     http: { fetch: async (url, options) => {
-      assert.equal(url, 'http://localhost:1234/api/state')
+      assert.equal(url, 'http://127.0.0.1:1234/api/state')
       assert.equal(options.headers.Authorization, 'Bearer test-token')
       return { ok: true, text: JSON.stringify({ theme: resolvedTheme }) }
     } },

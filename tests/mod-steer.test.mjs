@@ -10,7 +10,7 @@ test('a spoken interruption cancels the running voice turn', async () => {
   let clock
   const $ = {
     env: { get: async () => '/tmp' },
-    fs: { read: async () => JSON.stringify({ url: 'http://voice.test', token: 'test-token' }) },
+    fs: { read: async () => JSON.stringify({ url: 'http://127.0.0.1:1234', token: 'test-token' }) },
     session: { id: async () => 'claude-session' },
     command: { register: async () => {} },
     store: { get: async () => [], set: async () => {} },
@@ -48,7 +48,7 @@ test('a spoken note reaches the running turn after its next tool call, without c
   let clock
   const $ = {
     env: { get: async () => '/tmp' },
-    fs: { read: async () => JSON.stringify({ url: 'http://voice.test', token: 'test-token' }) },
+    fs: { read: async () => JSON.stringify({ url: 'http://127.0.0.1:1234', token: 'test-token' }) },
     session: { id: async () => 'claude-session' },
     command: { register: async () => {} },
     store: { get: async () => [], set: async () => {} },
@@ -103,7 +103,7 @@ test('a spoken stop is polled while a history command waits, and a manual stop a
   const posts = []
   const $ = {
     env: { get: async () => '/tmp' },
-    fs: { read: async () => JSON.stringify({ url: 'http://voice.test', token: 'test-token' }) },
+    fs: { read: async () => JSON.stringify({ url: 'http://127.0.0.1:1234', token: 'test-token' }) },
     session: { id: async () => 'claude-session' },
     command: { register: async () => {}, run: async () => { historyStarted = true; await held } },
     store: { get: async () => [], set: async () => {} },
@@ -156,7 +156,7 @@ test('an explicit submission drop waits for a fresh voice-button gesture before 
   const rejections = []
   const task = { id: 'dropped-task', text: 'Read the README', mode: 'submit', status: 'queued' }
   const $ = {
-    env: { get: async () => '/tmp' }, fs: { read: async () => JSON.stringify({ url: 'http://voice.test', token: 'test' }) },
+    env: { get: async () => '/tmp' }, fs: { read: async () => JSON.stringify({ url: 'http://127.0.0.1:1234', token: 'test' }) },
     session: { id: async () => 'session', cwd: async () => '/tmp' },
     command: { register: async () => {} }, store: { get: async () => [], set: async () => {} },
     clock: { every(ms, callback) { clock = callback } }, ui: { invalidate() {}, toast(text) { notices.push(text) } },

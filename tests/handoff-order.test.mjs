@@ -14,7 +14,7 @@ async function handOff({ name, rows: initialRows, delayTask = false, phase = 'li
   let revision = 2
   const $ = {
     env: { get: async () => '/tmp' },
-    fs: { read: async () => JSON.stringify({ url: 'http://voice.test', token: 't' }) },
+    fs: { read: async () => JSON.stringify({ url: 'http://127.0.0.1:1234', token: 't' }) },
     session: { id: async () => 'claude-session', cwd: async () => '/p/project' },
     command: { register: async () => {}, run: async ({ args }) => { events.push(`said ${args}`) } },
     store: { get: async () => [], set: async () => {} },

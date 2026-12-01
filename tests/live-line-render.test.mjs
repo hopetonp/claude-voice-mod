@@ -14,7 +14,7 @@ test('the voice strip shows the live line on its left while the user talks', asy
   let state = { phase: 'listening', mediaConnected: true, voiceConfigured: true, transcript: '', lastReply: '' }
   const $ = {
     env: { get: async () => '/tmp' },
-    fs: { read: async () => JSON.stringify({ url: 'http://voice.test', token: 'test-token' }) },
+    fs: { read: async () => JSON.stringify({ url: 'http://127.0.0.1:1234', token: 'test-token' }) },
     session: { id: async () => 'claude-session' },
     command: { register: async () => {} },
     store: { get: async () => [], set: async () => {} },
@@ -49,7 +49,7 @@ async function strip(tag, initial) {
   let state = { phase: 'listening', mediaConnected: true, voiceConfigured: true, transcript: '', lastReply: '', ...initial }
   const $ = {
     env: { get: async () => '/tmp' },
-    fs: { read: async () => JSON.stringify({ url: 'http://voice.test', token: 'test-token' }) },
+    fs: { read: async () => JSON.stringify({ url: 'http://127.0.0.1:1234', token: 'test-token' }) },
     session: { id: async () => 'claude-session' },
     command: { register: async () => {} },
     store: { get: async () => [], set: async () => {} },
@@ -300,7 +300,7 @@ test('if the voice row fails to draw, a minimal row with the start button is dra
   const files = new Map()
   const $ = {
     env: { get: async () => '/home/test' },
-    fs: { read: async path => { if (files.has(path)) return files.get(path); if (path.endsWith('connection.json')) return JSON.stringify({ url: 'http://voice.test', token: 't' }); throw new Error('missing') },
+    fs: { read: async path => { if (files.has(path)) return files.get(path); if (path.endsWith('connection.json')) return JSON.stringify({ url: 'http://127.0.0.1:1234', token: 't' }); throw new Error('missing') },
       write: async (path, text) => { files.set(path, text) } },
     session: { id: async () => 'claude-session', cwd: async () => '/p/deepseek-harness' },
     command: { register: async () => {} },

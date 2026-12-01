@@ -35,10 +35,13 @@ async function desktopTheme($) {
   if (!theme && home) {
     try {
       const { url, token } = JSON.parse(await $.fs.read(`${home}/.claude/voicemesh-controls/connection.json`))
-      const response = await $.http.fetch(`${url}/api/state`, { headers: { Authorization: `Bearer ${token}` } })
-      if (response.ok) {
-        const resolved = JSON.parse(response.text).theme
-        if (resolved === 'light' || resolved === 'dark') theme = resolved
+      const port = typeof url === 'string' && /^http:\/\/127\.0\.0\.1:([1-9][0-9]{0,4})$/.exec(url)?.[1]
+      if (port && Number(port) <= 65535 && typeof token === 'string' && token) {
+        const response = await $.http.fetch(`${url}/api/state`, { headers: { Authorization: `Bearer ${token}` } })
+        if (response.ok) {
+          const resolved = JSON.parse(response.text).theme
+          if (resolved === 'light' || resolved === 'dark') theme = resolved
+        }
       }
     } catch {}
   }

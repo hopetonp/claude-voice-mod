@@ -8,12 +8,10 @@ function fixture() {
   const children = []
   const controller = createSettingsWindowController({ findBinary: () => 'settings',
     launch() {
-      const child = Object.assign(new EventEmitter(), { stdout: new PassThrough(), exitCode: null, signalCode: null })
-      child.kill = signal => { child.signalCode = signal; return true }
+      const child = Object.assign(new EventEmitter(), { stdout: new PassThrough(), stdin: new PassThrough() })
       child.finish = code => {
-        child.exitCode = code
         child.stdout.end()
-        child.emit('close')
+        child.emit('close', code)
       }
       children.push(child)
       return child
@@ -24,25 +22,24 @@ function fixture() {
 
 const url = 'http://localhost:61445/setup/?sessionId=one'
 
-test('gear close and reopen wait for process exit and for the replacement to be visible', async () => {
-  const { toggle, children } = fixture()
+test('the launcher ignores requests from any session while Settings is starting or open', async () => {
+  const { open, children } = fixture()
   let closed = 0
-  const open = toggle(url, { onClosed: () => closed++ })
-  await Promise.resolve()
-  const repeatedOpen = toggle(url)
+  const first = open(url, { onClosed: () => closed++ })
+  await Promise.all([open(url), open(url.replace('one', 'two'))])
+  assert.equal(children.length, 1, 'startup owns the only launch slot')
+  let commands = ''
+  children[0].stdin.on('data', chunk => { commands += chunk })
   children[0].stdout.write('settings-ready\n')
-  await open
-  await repeatedOpen
-  assert.equal(children[0].signalCode, null, 'a click during startup does not close the new window')
-  const close = toggle(url)
-  const reopen = toggle(url)
-  await new Promise(setImmediate)
-  assert.equal(children[0].signalCode, 'SIGTERM')
+  await first
+  await open(url.replace('one', 'two'))
   assert.equal(children.length, 1)
-  children[0].finish(null)
-  await close
-  await new Promise(setImmediate)
+  assert.equal(commands, '', 'the gear sends no commands to a running editor')
+  assert.equal(closed, 0)
+  children[0].finish(0)
   assert.equal(closed, 1)
+  const reopen = open(url)
+  await Promise.resolve()
   assert.equal(children.length, 2)
   children[1].stdout.write('settings-ready\n')
   await reopen
@@ -50,17 +47,17 @@ test('gear close and reopen wait for process exit and for the replacement to be 
 })
 
 test('native quit and a startup failure both release ownership for the next click', async () => {
-  const { toggle, children } = fixture()
-  const open = toggle(url)
+  const { open, children } = fixture()
+  const first = open(url)
   await Promise.resolve()
   children[0].stdout.write('settings-ready\n')
-  await open
+  await first
   children[0].finish(0)
-  const failed = toggle(url)
+  const failed = open(url)
   await Promise.resolve()
   children[1].finish(1)
-  await assert.rejects(failed, /exited before the window was ready/)
-  const reopen = toggle(url)
+  await assert.rejects(failed, /exited before opening/)
+  const reopen = open(url)
   await Promise.resolve()
   children[2].stdout.write('settings-ready\n')
   await reopen

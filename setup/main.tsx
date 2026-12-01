@@ -1,7 +1,6 @@
 import { createRoot } from 'react-dom/client'
-import { useLayoutEffect } from 'react'
 import { closePreviewSession } from './client/claude-backend.ts'
-import { dismissSettings, settingsReady, type SettingsWindowApi } from '@voicemesh/composer/desktop'
+import { dismissSettings, type SettingsWindowApi } from '@voicemesh/composer/desktop'
 import '@voicemesh/settings-editor/style.css'
 import './shell.css'
 import { SettingsShell } from './client/settings-shell.tsx'
@@ -26,14 +25,6 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', event => {
 })
 
 function SettingsApp() {
-  useLayoutEffect(() => {
-    // This runs after the shell is in the DOM, without an arbitrary timer or a
-    // dependency on remote catalogs. The native window has already been positioned.
-    void settingsReady(window.__TAURI__).catch(error => {
-      // Older installed windows are already visible and don't implement this command.
-      console.debug('Settings ready signal unavailable', error)
-    })
-  }, [])
   return <SettingsShell locale={locale} onClose={window.__TAURI__ ? () => { void closeSettings() } : undefined} />
 }
 

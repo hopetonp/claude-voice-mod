@@ -1,12 +1,14 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+use std::io;
 use tauri::{Manager, PhysicalPosition, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
-#[tauri::command]
-fn settings_ready(window: WebviewWindow) -> Result<(), String> {
-    window.show().map_err(|error| error.to_string())?;
-    println!("settings-ready");
-    window.set_focus().map_err(|error| error.to_string())
+fn close_when_host_exits(app: tauri::AppHandle) {
+    std::thread::spawn(move || {
+        // The pipe represents the host lifetime. It carries no window commands.
+        let _ = io::copy(&mut io::stdin().lock(), &mut io::sink());
+        app.exit(0);
+    });
 }
 
 #[cfg(target_os = "macos")]
@@ -202,7 +204,6 @@ fn main() {
     });
 
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![settings_ready])
         .setup(move |app| {
             let builder = WebviewWindowBuilder::new(app, "settings", WebviewUrl::External(url.clone()))
                 .title("Voice settings")
@@ -211,7 +212,7 @@ fn main() {
                 .minimizable(false)
                 .maximizable(false)
                 .always_on_top(true)
-                // Position the hidden window first; React reveals it when the shell is mounted.
+                // Position first so the native window appears in the right place.
                 .visible(false)
                 .focused(false);
             #[cfg(target_os = "macos")]
@@ -226,6 +227,10 @@ fn main() {
             #[cfg(target_os = "macos")]
             round_native_mac_window(&window);
             place_over_invoking_screen(&window);
+            window.show()?;
+            window.set_focus()?;
+            println!("settings-ready");
+            close_when_host_exits(app.handle().clone());
             Ok(())
         })
         .run(tauri::generate_context!())

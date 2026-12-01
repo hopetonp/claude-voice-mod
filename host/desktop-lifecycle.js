@@ -21,7 +21,7 @@ export async function desktopRunning({ platform = process.platform, execute = ru
   return null
 }
 
-export function watchDesktop({ onExit, probe = desktopRunning, intervalMs = 2000 } = {}) {
+export function watchDesktop({ onExit, probe = desktopRunning, intervalMs = 15_000 } = {}) {
   let absent = 0
   let checking = false
   const timer = setInterval(async () => {

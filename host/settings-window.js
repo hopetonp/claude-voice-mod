@@ -30,6 +30,9 @@ export function createSettingsWindowController({ launch = spawn, findBinary = se
   }
 
   const toggle = (url, { onClosed } = {}) => {
+    // A second click during startup belongs to the same open attempt. It
+    // must not queue a close that runs as soon as the first window appears.
+    if (current?.url === url && current.opening) return current.opening
     const operation = queue.then(async () => {
       if (stopped) throw new Error('VoiceMesh is shutting down')
       if (current) {
@@ -44,7 +47,7 @@ export function createSettingsWindowController({ launch = spawn, findBinary = se
       const child = launch(binary, [url], { stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true })
       const exited = Promise.withResolvers()
       const ready = Promise.withResolvers()
-      const window = { child, url, exited: exited.promise }
+      const window = { child, url, exited: exited.promise, opening: operation }
       current = window
       const output = createInterface({ input: child.stdout })
       output.on('line', line => { if (line === 'settings-ready') ready.resolve() })
@@ -56,7 +59,10 @@ export function createSettingsWindowController({ launch = spawn, findBinary = se
         onClosed?.()
       })
       const deadline = setTimeout(() => ready.reject(new Error('Voice settings did not become ready')), 10000)
-      try { await ready.promise }
+      try {
+        await ready.promise
+        window.opening = null
+      }
       catch (error) {
         await close(window)
         throw error

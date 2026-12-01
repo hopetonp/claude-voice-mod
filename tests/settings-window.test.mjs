@@ -29,8 +29,11 @@ test('gear close and reopen wait for process exit and for the replacement to be 
   let closed = 0
   const open = toggle(url, { onClosed: () => closed++ })
   await Promise.resolve()
+  const repeatedOpen = toggle(url)
   children[0].stdout.write('settings-ready\n')
   await open
+  await repeatedOpen
+  assert.equal(children[0].signalCode, null, 'a click during startup does not close the new window')
   const close = toggle(url)
   const reopen = toggle(url)
   await new Promise(setImmediate)

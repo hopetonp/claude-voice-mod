@@ -1,6 +1,6 @@
 {
   "name": "voicemesh-controls",
-  "version": "0.1.233",
+  "version": "0.1.234",
   "description": "VoiceMesh controls and Claude Code session bridge",
   "author": {
     "name": "Hopeton Palmer"

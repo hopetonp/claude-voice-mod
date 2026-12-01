@@ -60,6 +60,7 @@ const resultLedger = await createResultLedger(process.env.VOICEMESH_RESULT_FILE 
 const transcriptLedger = await createTranscriptLedger(process.env.VOICEMESH_TRANSCRIPT_FILE ?? join(homedir(), '.claude', 'voicemesh-controls', 'transcripts.json'))
 let mediaState = { phase: 'offline', muted: false, speakerMuted: false, activeSeconds: 0, level: 0, error: null, transcript: '', lastReply: '', transcriptId: '', lastReplyId: '', inputLevels: [], outputLevels: [], assistantOrbEnabled: true }
 let mediaSeenAt = 0
+let hostListeningSince = Date.now()
 let sequence = 0
 const commands = []
 const sessions = createVoiceSessions()
@@ -775,6 +776,7 @@ const server = createServer(async (request, response) => {
       const selected = sessions.selected()
       send(response, 200, { ...mediaState, updateInstall: updateInstalls.get(url.searchParams.get('sessionId')), voiceDisplay: await voiceDisplaySettings.read(), theme: await claudeDesktopTheme(), locale: await claudeDesktopLocale(), mediaConnected: Date.now() - mediaSeenAt < 2500,
         voiceConfigured: availableConnections().length > 0,
+        mediaStartupTimedOut: Date.now() - hostListeningSince >= 15000,
         classifierEnabled: providerStore.classifier?.().enabled === true,
         captionRevision: selected ? transcriptLedger.revision(selected) : 0, sequence,
         selectedSession: selected, waitingResults: sessions.waiting(resultLedger.owedSessions())
@@ -1201,6 +1203,7 @@ await new Promise((resolveListen, rejectListen) => {
 })
 const address = server.address()
 if (!address || typeof address === 'string') throw new Error('Could not determine host address')
+hostListeningSince = Date.now()
 await mkdir(dirname(connectionFile), { recursive: true })
 await writeFile(connectionFile, JSON.stringify({ url: `http://127.0.0.1:${address.port}`, token }), { mode: 0o600 })
 console.log(`VoiceMesh media host: http://127.0.0.1:${address.port}/media/`)

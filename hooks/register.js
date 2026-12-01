@@ -230,8 +230,8 @@ async function refresh($) {
     announced = new Set([...announced].filter(key => elsewhere.some(result => finish(result) === key)))
     const showing = !!currentLine(changedAt)
     if (next.mediaConnected) mediaInitialized = true
-    show($, !next.mediaConnected ? vt(mediaInitialized ? 'status.pageNotResponding' : 'status.initializing')
-      : next.voiceConfigured === false ? vt('status.setupNeeded')
+    show($, next.voiceConfigured === false ? vt('status.setupNeeded')
+      : !next.mediaConnected ? vt(mediaInitialized || next.mediaStartupTimedOut ? 'status.pageNotResponding' : 'status.initializing')
         : next.phase === 'error' && next.error ? vt('status.error', { detail: next.error })
       : next.phase === 'needs-activation' ? vt('status.audioActivation')
         : vt('status.voicePhase', {

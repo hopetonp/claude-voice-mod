@@ -35,7 +35,7 @@ test('the settings icon opens the pane in terminal and the HTML dialog in Deskto
         posted.push([path, body])
         if (path === '/api/settings') saved = { ...saved, ...body }
       }
-      const body = path === '/api/state' ? { phase: 'idle', mediaConnected: true }
+      const body = path === '/api/state' ? { phase: 'idle', mediaConnected: false, voiceConfigured: false }
         : path === '/api/settings' ? { providers: [saved], selectedProvider: 'openai-live' }
           : path === '/api/catalog' ? { models: ['gpt-realtime'], voices: [{ id: 'marin', name: 'Marin' }, { id: 'cedar', name: 'Cedar' }] }
             : { task: null }
@@ -56,11 +56,12 @@ test('the settings icon opens the pane in terminal and the HTML dialog in Deskto
   assert.equal(find(await pane(), 'voice').value, 'cedar')
   assert.ok(words(await pane()).includes('Saved for the next Voice session.'))
 
-  await handlers.get('ui.message:')($, { surface: 'desktop', element: 'voice-icon-settings', data: { action: 'settings' } }, async () => {})
+  await handlers.get('ui.message:')($, { surface: 'desktop', element: 'voice-toggle', data: { action: 'toggle' } }, async () => {})
   assert.deepEqual(posted.at(-1), ['/api/setup-dialog', { sessionId: 'claude-session' }])
   const strip = () => handlers.get('ui.render:AbovePrompt')($,
     { component: 'AbovePrompt', surface: 'desktop', props: { bodyColumns: 80 } }, async () => elements.Box({ children: [] }))
   assert.equal(find(await strip(), 'popup-voice'), null, 'Desktop uses the HTML dialog instead of a Mod card')
+  assert.ok(words(await strip()).includes('Voice setup needed'))
 })
 
 // A fresh Mod with a fake host whose catalog, settings saves and audio playback can be held open by hand.

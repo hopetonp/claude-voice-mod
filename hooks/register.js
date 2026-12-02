@@ -194,6 +194,7 @@ async function refresh($) {
       connection = await readConnection($, home)
     }
     const response = await $.http.fetch(`${connection.url}/api/state?sessionId=${encodeURIComponent(sessionId ?? "")}`, {
+      redirect: 'manual',
       headers: { Authorization: `Bearer ${connection.token}` },
     })
     if (!response.ok) throw new Error(`Host returned ${response.status}`)
@@ -275,6 +276,7 @@ async function selectThisSession($) {
 
 async function postBridge($, path, body) {
   const response = await $.http.fetch(`${connection.url}${path}`, {
+    redirect: 'manual',
     method: 'POST',
     headers: { Authorization: `Bearer ${connection.token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
@@ -310,6 +312,7 @@ async function reportCompletion($, result) {
 async function pollSteer($) {
   if (!connection || !sessionId || !voiceTask?.turnId || voiceTask.steering) return
   const response = await $.http.fetch(`${connection.url}/api/claude/steer?sessionId=${encodeURIComponent(sessionId)}`, {
+    redirect: 'manual',
     headers: { Authorization: `Bearer ${connection.token}` },
   })
   if (!response.ok) return
@@ -348,6 +351,7 @@ async function deliverNotes($, result) {
 async function pollVoiceTask($) {
   if (!connection || !sessionId) return
   const response = await $.http.fetch(`${connection.url}/api/claude/request?sessionId=${encodeURIComponent(sessionId)}&recoveryProtocol=2`, {
+    redirect: 'manual',
     headers: { Authorization: `Bearer ${connection.token}` },
   })
   if (!response.ok) throw new Error(`Voice bridge returned ${response.status}`)
@@ -456,6 +460,7 @@ async function refreshCaptions($) {
   if (!connection || !sessionId || !Number.isSafeInteger(media.captionRevision)
     || media.captionRevision === historyRevision) return
   const response = await $.http.fetch(`${connection.url}/api/captions?sessionId=${encodeURIComponent(sessionId)}`, {
+    redirect: 'manual',
     headers: { Authorization: `Bearer ${connection.token}` },
   })
   if (!response.ok) throw new Error(`Caption bridge returned ${response.status}`)
@@ -656,6 +661,7 @@ async function sendVoiceControl($, action) {
       show($, vt('status.connecting'))
     }
     const response = await $.http.fetch(`${connection.url}/api/control`, {
+      redirect: 'manual',
       method: 'POST',
       headers: { Authorization: `Bearer ${connection.token}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ action }),
@@ -976,6 +982,7 @@ async function packagedHostRunning($, home) {
   try {
     const saved = await readConnection($, home)
     const response = await $.http.fetch(`${saved.url}/api/state`, {
+      redirect: 'manual',
       headers: { Authorization: `Bearer ${saved.token}` },
     })
     return response.ok

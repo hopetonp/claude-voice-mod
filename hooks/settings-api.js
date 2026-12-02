@@ -19,8 +19,8 @@ export function preferences({ providers = [], selectedProvider } = {}) {
 export function settingsApi(fetch, connection) {
   const request = async (path, body) => {
     const headers = { Authorization: `Bearer ${connection.token}` }
-    const response = await fetch(`${connection.url}${path}`, body === undefined ? { headers }
-      : { method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+    const response = await fetch(`${connection.url}${path}`, body === undefined ? { headers, redirect: 'manual' }
+      : { method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify(body), redirect: 'manual' })
     const value = response.text ? JSON.parse(response.text) : {}
     if (!response.ok) throw new Error(value.error || `Voice host returned ${response.status}`)
     return value

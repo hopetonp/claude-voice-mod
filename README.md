@@ -46,7 +46,7 @@ Run `uninstall.sh` on macOS or `uninstall.ps1` on Windows from the installed pac
 
 The Claude Mod sends its bridge requests only to `http://127.0.0.1:<port>`. The local host selects the port and writes it with a bridge token to `connection.json` in the VoiceMesh user data directory. The Mod checks that the saved address is an IPv4 loopback origin with a valid port before using the token. The caption companion reads local display preferences and a light-or-dark theme file. It does not need the bridge token or network access.
 
-The bridge exchanges voice state and controls, the selected Claude session ID and working directory, voice captions and requests, and Claude's progress and replies for voice requests. These requests carry the local bridge token. The local host and its audio client handle the network connections to configured voice and classification providers separately.
+The bridge exchanges voice state and controls, the selected Claude session ID and working directory, voice captions and requests, and Claude's progress and replies for voice requests. These requests carry the local bridge token and do not follow redirects. The local host and its audio client handle the network connections to configured voice and classification providers separately.
 
 For a turn started by a voice request, the `turn.step` hook forwards Claude's streamed response unchanged. When a step includes a tool call, the hook can send up to 1,000 characters of the step's visible text to the local voice host as a progress update. The hook does not add, change, or approve tool calls.
 

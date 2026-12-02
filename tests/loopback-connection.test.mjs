@@ -28,7 +28,7 @@ test('the controls only send bridge requests to the packaged loopback origin', a
     session: { id: async () => 'test-session', cwd: async () => '/project' },
     ui: { invalidate() {} },
     http: { fetch: async (url, options) => {
-      requests.push({ url, auth: options.headers.Authorization })
+      requests.push({ url, auth: options.headers.Authorization, redirect: options.redirect })
       return { ok: true, text: '{}' }
     } },
   }
@@ -38,6 +38,7 @@ test('the controls only send bridge requests to the packaged loopback origin', a
 
   origin = loopback
   await attach()
+  assert.ok(requests.every(({ redirect }) => redirect === 'manual'), 'the bridge must not follow a redirect')
   assert.ok(requests.some(({ url, auth }) => url.startsWith(loopback + '/api/state?') && auth === 'Bearer test-token'))
   assert.ok(requests.some(({ url, auth }) => url === loopback + '/api/claude/select' && auth === 'Bearer test-token'))
 })

@@ -18,6 +18,7 @@ test('preferences reads the selected provider and fills defaults', () => {
 test('settingsApi sends the bearer token and JSON bodies, and maps replies', async () => {
   const calls = []
   const $ = { http: { fetch: async (url, options = {}) => {
+    assert.equal(options.redirect, 'manual')
     calls.push({ url, method: options.method ?? 'GET', auth: options.headers.Authorization, body: options.body && JSON.parse(options.body) })
     const path = new URL(url).pathname
     const body = path === '/api/catalog' ? { models: [{ id: 'grok-voice' }, 'grok-2'], voices: [{ id: 'Ara', name: 'Ara' }] }

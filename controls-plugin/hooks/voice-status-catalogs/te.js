@@ -38,11 +38,11 @@ export default {
   },
   "status.handoffNotStarted": {
     "source": "Voice handoff did not start. Please try the request.",
-    "text": "వాయిస్ హ్యాండ్‌ఆఫ్ ప్రారంభం కాలేదు. దయచేసి అభ్యర్థనను మళ్లీ ప్రయత్నించండి."
+    "text": "వాయిస్ హ్యాండ్\u200cఆఫ్ ప్రారంభం కాలేదు. దయచేసి అభ్యర్థనను మళ్లీ ప్రయత్నించండి."
   },
   "status.handoffInterrupted": {
     "source": "Voice handoff was interrupted before submission. Please try the request.",
-    "text": "సమర్పించడానికి ముందే వాయిస్ హ్యాండ్‌ఆఫ్ ఆగిపోయింది. దయచేసి అభ్యర్థనను మళ్లీ ప్రయత్నించండి."
+    "text": "సమర్పించడానికి ముందే వాయిస్ హ్యాండ్\u200cఆఫ్ ఆగిపోయింది. దయచేసి అభ్యర్థనను మళ్లీ ప్రయత్నించండి."
   },
   "status.draftReview": {
     "source": "Voice draft state needs review",
@@ -50,7 +50,7 @@ export default {
   },
   "status.busyElsewhere": {
     "source": "Voice is busy in another Claude chat",
-    "text": "మరొక Claude చాట్‌లో వాయిస్ బిజీగా ఉంది"
+    "text": "మరొక Claude చాట్\u200cలో వాయిస్ బిజీగా ఉంది"
   },
   "status.connecting": {
     "source": "Voice connecting",
@@ -78,7 +78,7 @@ export default {
   },
   "status.startHost": {
     "source": "Start the VoiceMesh host first",
-    "text": "ముందుగా VoiceMesh హోస్ట్‌ను ప్రారంభించండి"
+    "text": "ముందుగా VoiceMesh హోస్ట్\u200cను ప్రారంభించండి"
   },
   "status.standby": {
     "source": "Standing by",
@@ -98,7 +98,7 @@ export default {
   },
   "phase.offline": {
     "source": "offline",
-    "text": "ఆఫ్‌లైన్"
+    "text": "ఆఫ్\u200cలైన్"
   },
   "phase.connecting": {
     "source": "connecting",
@@ -118,7 +118,7 @@ export default {
   },
   "phase.standby": {
     "source": "standby",
-    "text": "స్టాండ్‌బై"
+    "text": "స్టాండ్\u200cబై"
   },
   "phase.error": {
     "source": "error",
@@ -138,7 +138,7 @@ export default {
   },
   "orb.standby": {
     "source": "Voice on standby",
-    "text": "వాయిస్ స్టాండ్‌బైలో ఉంది"
+    "text": "వాయిస్ స్టాండ్\u200cబైలో ఉంది"
   },
   "orb.listening": {
     "source": "Voice listening",
@@ -150,35 +150,35 @@ export default {
   },
   "control.resume": {
     "source": "Resume voice",
-    "text": "వాయిస్‌ని పునఃప్రారంభించండి"
+    "text": "వాయిస్\u200cని పునఃప్రారంభించండి"
   },
   "control.muteMic": {
     "source": "Mute microphone",
-    "text": "మైక్రోఫోన్‌ను మ్యూట్ చేయండి"
+    "text": "మైక్రోఫోన్\u200cను మ్యూట్ చేయండి"
   },
   "control.unmuteMic": {
     "source": "Unmute microphone",
-    "text": "మైక్రోఫోన్‌ను అన్‌మ్యూట్ చేయండి"
+    "text": "మైక్రోఫోన్\u200cను అన్\u200cమ్యూట్ చేయండి"
   },
   "control.muteSpeaker": {
     "source": "Mute speaker",
-    "text": "స్పీకర్‌ను మ్యూట్ చేయండి"
+    "text": "స్పీకర్\u200cను మ్యూట్ చేయండి"
   },
   "control.unmuteSpeaker": {
     "source": "Unmute speaker",
-    "text": "స్పీకర్‌ను అన్‌మ్యూట్ చేయండి"
+    "text": "స్పీకర్\u200cను అన్\u200cమ్యూట్ చేయండి"
   },
   "control.settings": {
     "source": "Voice settings",
-    "text": "వాయిస్ సెట్టింగ్‌లు"
+    "text": "వాయిస్ సెట్టింగ్\u200cలు"
   },
   "control.start": {
     "source": "Start voice",
-    "text": "వాయిస్‌ని ప్రారంభించండి"
+    "text": "వాయిస్\u200cని ప్రారంభించండి"
   },
   "control.stop": {
     "source": "Stop voice",
-    "text": "వాయిస్‌ని ఆపండి"
+    "text": "వాయిస్\u200cని ఆపండి"
   },
   "control.micLevels": {
     "source": "Microphone levels",
@@ -218,7 +218,7 @@ export default {
   },
   "troubleshooting.checkFailed": {
     "source": "Couldn’t check. Make sure voice is connected, then reopen this tab.",
-    "text": "తనిఖీ చేయడం సాధ్యపడలేదు. వాయిస్ కనెక్ట్ చేయబడిందో లేదో తనిఖీ చేసి, ఈ ట్యాబ్‌ను మళ్లీ తెరవండి."
+    "text": "తనిఖీ చేయడం సాధ్యపడలేదు. వాయిస్ కనెక్ట్ చేయబడిందో లేదో తనిఖీ చేసి, ఈ ట్యాబ్\u200cను మళ్లీ తెరవండి."
   },
   "control.resumeCoding": {
     "source": "Resume Claude",
@@ -250,6 +250,6 @@ export default {
   },
   "update.install": {
     "source": "Install update",
-    "text": "అప్‌డేట్ ఇన్‌స్టాల్ చేయండి"
+    "text": "అప్\u200cడేట్ ఇన్\u200cస్టాల్ చేయండి"
   }
 }

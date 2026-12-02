@@ -50,7 +50,7 @@ export default {
   },
   "status.busyElsewhere": {
     "source": "Voice is busy in another Claude chat",
-    "text": "ಇನ್ನೊಂದು Claude ಚಾಟ್‌ನಲ್ಲಿ ಧ್ವನಿ ಕಾರ್ಯನಿರತವಾಗಿದೆ"
+    "text": "ಇನ್ನೊಂದು Claude ಚಾಟ್\u200cನಲ್ಲಿ ಧ್ವನಿ ಕಾರ್ಯನಿರತವಾಗಿದೆ"
   },
   "status.connecting": {
     "source": "Voice connecting",
@@ -98,7 +98,7 @@ export default {
   },
   "phase.offline": {
     "source": "offline",
-    "text": "ಆಫ್‌ಲೈನ್"
+    "text": "ಆಫ್\u200cಲೈನ್"
   },
   "phase.connecting": {
     "source": "connecting",
@@ -154,11 +154,11 @@ export default {
   },
   "control.muteMic": {
     "source": "Mute microphone",
-    "text": "ಮೈಕ್ರೊಫೋನ್‌ ಮ್ಯೂಟ್ ಮಾಡಿ"
+    "text": "ಮೈಕ್ರೊಫೋನ್\u200c ಮ್ಯೂಟ್ ಮಾಡಿ"
   },
   "control.unmuteMic": {
     "source": "Unmute microphone",
-    "text": "ಮೈಕ್ರೊಫೋನ್ ಅನ್‌ಮ್ಯೂಟ್ ಮಾಡಿ"
+    "text": "ಮೈಕ್ರೊಫೋನ್ ಅನ್\u200cಮ್ಯೂಟ್ ಮಾಡಿ"
   },
   "control.muteSpeaker": {
     "source": "Mute speaker",
@@ -166,11 +166,11 @@ export default {
   },
   "control.unmuteSpeaker": {
     "source": "Unmute speaker",
-    "text": "ಸ್ಪೀಕರ್ ಅನ್‌ಮ್ಯೂಟ್ ಮಾಡಿ"
+    "text": "ಸ್ಪೀಕರ್ ಅನ್\u200cಮ್ಯೂಟ್ ಮಾಡಿ"
   },
   "control.settings": {
     "source": "Voice settings",
-    "text": "ಧ್ವನಿ ಸೆಟ್ಟಿಂಗ್‌ಗಳು"
+    "text": "ಧ್ವನಿ ಸೆಟ್ಟಿಂಗ್\u200cಗಳು"
   },
   "control.start": {
     "source": "Start voice",

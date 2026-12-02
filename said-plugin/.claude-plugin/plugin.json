@@ -3,5 +3,6 @@
   "version": "0.1.17",
   "description": "Shows VoiceMesh conversation captions as chat bubbles without starting a Claude turn",
   "license": "MIT",
+  "icon": "./icon.png",
   "author": { "name": "Hopeton Palmer" }
 }

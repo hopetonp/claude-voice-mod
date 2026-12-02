@@ -14,7 +14,7 @@ export default {
   },
   "status.loadingHistory": {
     "source": "Loading voice history...",
-    "text": "വോയ്‌സ് ചരിത്രം ലോഡ് ചെയ്യുന്നു..."
+    "text": "വോയ്\u200cസ് ചരിത്രം ലോഡ് ചെയ്യുന്നു..."
   },
   "status.setupNeeded": {
     "source": "Voice setup needed",
@@ -38,11 +38,11 @@ export default {
   },
   "status.handoffNotStarted": {
     "source": "Voice handoff did not start. Please try the request.",
-    "text": "വോയ്സ് ഹാൻഡ്‌ഓഫ് ആരംഭിച്ചില്ല. ദയവായി വീണ്ടും ശ്രമിക്കുക."
+    "text": "വോയ്സ് ഹാൻഡ്\u200cഓഫ് ആരംഭിച്ചില്ല. ദയവായി വീണ്ടും ശ്രമിക്കുക."
   },
   "status.handoffInterrupted": {
     "source": "Voice handoff was interrupted before submission. Please try the request.",
-    "text": "സമർപ്പിക്കുന്നതിന് മുമ്പ് വോയ്സ് ഹാൻഡ്‌ഓഫ് തടസ്സപ്പെട്ടു. ദയവായി വീണ്ടും ശ്രമിക്കുക."
+    "text": "സമർപ്പിക്കുന്നതിന് മുമ്പ് വോയ്സ് ഹാൻഡ്\u200cഓഫ് തടസ്സപ്പെട്ടു. ദയവായി വീണ്ടും ശ്രമിക്കുക."
   },
   "status.draftReview": {
     "source": "Voice draft state needs review",
@@ -82,7 +82,7 @@ export default {
   },
   "status.standby": {
     "source": "Standing by",
-    "text": "സ്റ്റാൻഡ്‌ബൈയിൽ"
+    "text": "സ്റ്റാൻഡ്\u200cബൈയിൽ"
   },
   "status.connectingShort": {
     "source": "Connecting…",
@@ -94,11 +94,11 @@ export default {
   },
   "phase.idle": {
     "source": "idle",
-    "text": "നിഷ്‌ക്രിയം"
+    "text": "നിഷ്\u200cക്രിയം"
   },
   "phase.offline": {
     "source": "offline",
-    "text": "ഓഫ്‌ലൈൻ"
+    "text": "ഓഫ്\u200cലൈൻ"
   },
   "phase.connecting": {
     "source": "connecting",
@@ -118,7 +118,7 @@ export default {
   },
   "phase.standby": {
     "source": "standby",
-    "text": "സ്റ്റാൻഡ്‌ബൈ"
+    "text": "സ്റ്റാൻഡ്\u200cബൈ"
   },
   "phase.error": {
     "source": "error",
@@ -138,7 +138,7 @@ export default {
   },
   "orb.standby": {
     "source": "Voice on standby",
-    "text": "വോയ്സ് സ്റ്റാൻഡ്‌ബൈയിൽ"
+    "text": "വോയ്സ് സ്റ്റാൻഡ്\u200cബൈയിൽ"
   },
   "orb.listening": {
     "source": "Voice listening",
@@ -190,19 +190,19 @@ export default {
   },
   "troubleshooting.summary": {
     "source": "Resolve voice requests that are waiting for a coding response.",
-    "text": "കോഡിംഗ് പ്രതികരണത്തിനായി കാത്തിരിക്കുന്ന വോയ്‌സ് അഭ്യർത്ഥനകൾ പരിഹരിക്കുക."
+    "text": "കോഡിംഗ് പ്രതികരണത്തിനായി കാത്തിരിക്കുന്ന വോയ്\u200cസ് അഭ്യർത്ഥനകൾ പരിഹരിക്കുക."
   },
   "troubleshooting.cause": {
     "source": "Sometimes an earlier coding request remains marked as running after Claude finishes. This can prevent new voice coding requests from starting.",
-    "text": "Claude പൂർത്തിയാക്കിയ ശേഷവും ചിലപ്പോൾ മുമ്പത്തെ കോഡിംഗ് അഭ്യർത്ഥന പ്രവർത്തിക്കുന്നതായി കാണിച്ചേക്കാം. ഇത് പുതിയ വോയ്‌സ് കോഡിംഗ് അഭ്യർത്ഥനകൾ ആരംഭിക്കുന്നതിനെ തടഞ്ഞേക്കാം."
+    "text": "Claude പൂർത്തിയാക്കിയ ശേഷവും ചിലപ്പോൾ മുമ്പത്തെ കോഡിംഗ് അഭ്യർത്ഥന പ്രവർത്തിക്കുന്നതായി കാണിച്ചേക്കാം. ഇത് പുതിയ വോയ്\u200cസ് കോഡിംഗ് അഭ്യർത്ഥനകൾ ആരംഭിക്കുന്നതിനെ തടഞ്ഞേക്കാം."
   },
   "troubleshooting.instruction": {
     "source": "If the button below is enabled, press it to clear the earlier request so new voice coding requests can start. This does not cancel Claude’s work.",
-    "text": "താഴെയുള്ള ബട്ടൺ പ്രവർത്തനക്ഷമമാണെങ്കിൽ, പുതിയ വോയ്‌സ് കോഡിംഗ് അഭ്യർത്ഥനകൾ ആരംഭിക്കാൻ കഴിയുന്നതിനായി മുമ്പത്തെ അഭ്യർത്ഥന ഒഴിവാക്കാൻ അത് അമർത്തുക. ഇത് Claude-ന്റെ ജോലിയെ റദ്ദാക്കില്ല."
+    "text": "താഴെയുള്ള ബട്ടൺ പ്രവർത്തനക്ഷമമാണെങ്കിൽ, പുതിയ വോയ്\u200cസ് കോഡിംഗ് അഭ്യർത്ഥനകൾ ആരംഭിക്കാൻ കഴിയുന്നതിനായി മുമ്പത്തെ അഭ്യർത്ഥന ഒഴിവാക്കാൻ അത് അമർത്തുക. ഇത് Claude-ന്റെ ജോലിയെ റദ്ദാക്കില്ല."
   },
   "troubleshooting.fix": {
     "source": "Fix voice coding requests",
-    "text": "വോയ്‌സ് കോഡിംഗ് അഭ്യർത്ഥനകൾ പരിഹരിക്കുക"
+    "text": "വോയ്\u200cസ് കോഡിംഗ് അഭ്യർത്ഥനകൾ പരിഹരിക്കുക"
   },
   "troubleshooting.fixing": {
     "source": "Fixing…",
@@ -210,15 +210,15 @@ export default {
   },
   "troubleshooting.fixed": {
     "source": "Fixed. Try your voice request again.",
-    "text": "പരിഹരിച്ചു. നിങ്ങളുടെ വോയ്‌സ് അഭ്യർത്ഥന വീണ്ടും ശ്രമിക്കുക."
+    "text": "പരിഹരിച്ചു. നിങ്ങളുടെ വോയ്\u200cസ് അഭ്യർത്ഥന വീണ്ടും ശ്രമിക്കുക."
   },
   "troubleshooting.fixFailed": {
     "source": "Couldn’t fix it. Make sure voice is connected, then try again.",
-    "text": "പരിഹരിക്കാനായില്ല. വോയ്‌സ് കണക്റ്റ് ചെയ്തിട്ടുണ്ടെന്ന് ഉറപ്പുവരുത്തി വീണ്ടും ശ്രമിക്കുക."
+    "text": "പരിഹരിക്കാനായില്ല. വോയ്\u200cസ് കണക്റ്റ് ചെയ്തിട്ടുണ്ടെന്ന് ഉറപ്പുവരുത്തി വീണ്ടും ശ്രമിക്കുക."
   },
   "troubleshooting.checkFailed": {
     "source": "Couldn’t check. Make sure voice is connected, then reopen this tab.",
-    "text": "പരിശോധിക്കാനായില്ല. വോയ്‌സ് കണക്റ്റ് ചെയ്തിട്ടുണ്ടെന്ന് ഉറപ്പുവരുത്തി ഈ ടാബ് വീണ്ടും തുറക്കുക."
+    "text": "പരിശോധിക്കാനായില്ല. വോയ്\u200cസ് കണക്റ്റ് ചെയ്തിട്ടുണ്ടെന്ന് ഉറപ്പുവരുത്തി ഈ ടാബ് വീണ്ടും തുറക്കുക."
   },
   "control.resumeCoding": {
     "source": "Resume Claude",
@@ -230,7 +230,7 @@ export default {
   },
   "update.check": {
     "source": "Check for updates",
-    "text": "അപ്‌ഡേറ്റുകൾ പരിശോധിക്കുക"
+    "text": "അപ്\u200cഡേറ്റുകൾ പരിശോധിക്കുക"
   },
   "update.requesting": {
     "source": "Checking…",

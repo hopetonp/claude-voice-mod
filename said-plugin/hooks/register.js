@@ -1,3 +1,5 @@
+import { voiceIcon } from './voice-icon.js'
+
 // Answers and draws /voice-said for voicemesh-controls. A plugin's own $.command.run skips that
 // plugin's command.run hooks, so the voice Mod runs this command and this companion answers it.
 // A command prints a transcript row without starting a model turn.
@@ -7,9 +9,6 @@ export function parseSaid(args) {
   const match = /^(you|voice)\s+([\s\S]*)$/.exec(args.trim())
   return match ? { mine: match[1] === 'you', text: match[2].trim() } : { mine: false, text: args.trim() }
 }
-
-// The five-bar wave of the voice button, so a voice bubble reads as the voice assistant's.
-const voiceIcon = ink => `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" role="img" aria-label="Voice">${[[.15, 5.2, 5.6], [3.65, 0, 16], [7.15, 3.2, 9.6], [10.65, 1.5, 13], [14.15, 5.2, 5.6]].map(([x, y, height]) => `<rect x="${x}" y="${y}" width="1.7" height="${height}" rx="0.85" fill="${ink}"/>`).join('')}</svg>`
 
 /** The text after `/voice-said` in the command's echo row, or null for any other row. */
 export function echoArgs(text) {

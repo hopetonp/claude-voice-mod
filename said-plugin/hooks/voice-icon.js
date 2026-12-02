@@ -1,0 +1,2 @@
+// The five-bar wave of the voice button, so a voice bubble reads as the voice assistant's.
+export const voiceIcon = ink => `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" role="img" aria-label="Voice">${[[.15, 5.2, 5.6], [3.65, 0, 16], [7.15, 3.2, 9.6], [10.65, 1.5, 13], [14.15, 5.2, 5.6]].map(([x, y, height]) => `<rect x="${x}" y="${y}" width="1.7" height="${height}" rx="0.85" fill="${ink}"/>`).join('')}</svg>`

@@ -28,5 +28,5 @@ export function tail(text, columns) {
   const end = text.slice(text.length - (columns - 1))
   const space = end.indexOf(' ')
   const words = space >= 0 && space < end.length - 1 ? end.slice(space + 1) : end
-  return `…${words}`
+  return '…' + words
 }

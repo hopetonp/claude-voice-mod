@@ -82,10 +82,10 @@ export function catalogLocale(locale = 'en') {
     ?? 'en'
 }
 
-export function voiceText(locale, key, values) {
-  const source = english[key]
-  if (!source) throw new Error(`Unknown voice text: ${key}`)
-  const entry = catalogs[catalogLocale(locale)]?.[key]
+export function voiceText(locale, messageId, values) {
+  const source = english[messageId]
+  if (!source) throw new Error(`Unknown voice text: ${messageId}`)
+  const entry = catalogs[catalogLocale(locale)]?.[messageId]
   const message = entry?.source === source && entry.text ? entry.text : source
   return message.replace(/\{(\w+)\}/g, (_, name) => String(values?.[name] ?? `{${name}}`))
 }

@@ -1,6 +1,6 @@
 import { createServer } from 'node:http'
 import { randomBytes, randomUUID } from 'node:crypto'
-import { mkdir, readFile, unlink, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { dirname, extname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -43,10 +43,30 @@ const root = fileURLToPath(new URL('..', import.meta.url))
 const dist = join(root, 'dist')
 const setupRoot = join(root, 'dist-setup')
 const connectionFile = process.env.VOICEMESH_CONNECTION_FILE ?? join(homedir(), '.claude', 'voicemesh-controls', 'connection.json')
+const themeFile = join(dirname(connectionFile), 'desktop-theme.json')
 const displayFile = process.env.VOICEMESH_DISPLAY_FILE ?? join(homedir(), '.claude', 'voicemesh-controls', 'display.json')
 const voiceDisplaySettings = createVoiceDisplaySettings(process.env.VOICEMESH_VOICE_DISPLAY_FILE
   ?? join(homedir(), '.claude', 'voicemesh-controls', 'voice-display.json'))
 const token = randomBytes(32).toString('hex')
+let publishedTheme
+let themeWrite = Promise.resolve()
+
+async function publishDesktopTheme() {
+  const theme = await claudeDesktopTheme()
+  themeWrite = themeWrite.then(async () => {
+    if (theme === publishedTheme) return
+    const temporary = `${themeFile}.${randomUUID()}.tmp`
+    try {
+      await writeFile(temporary, JSON.stringify({ theme }), { mode: 0o600, flag: 'wx' })
+      await rename(temporary, themeFile)
+      publishedTheme = theme
+    } catch {
+      await unlink(temporary).catch(() => {})
+    }
+  })
+  await themeWrite
+  return theme
+}
 const updateInstalls = createUpdateInstalls()
 const providerStore = await createSettings(process.env.COMPOSER_SETTINGS_FILE ?? join(homedir(), '.claude', 'voicemesh-controls', 'providers.json'))
 const localRoot = process.env.VOICEMESH_LOCAL_ROOT ?? join(homedir(), '.claude', 'voicemesh-controls', 'voice-local')
@@ -774,7 +794,7 @@ const server = createServer(async (request, response) => {
     }
     if (request.method === 'GET' && url.pathname === '/api/state') {
       const selected = sessions.selected()
-      send(response, 200, { ...mediaState, updateInstall: updateInstalls.get(url.searchParams.get('sessionId')), voiceDisplay: await voiceDisplaySettings.read(), theme: await claudeDesktopTheme(), locale: await claudeDesktopLocale(), mediaConnected: Date.now() - mediaSeenAt < 2500,
+      send(response, 200, { ...mediaState, updateInstall: updateInstalls.get(url.searchParams.get('sessionId')), voiceDisplay: await voiceDisplaySettings.read(), theme: await publishDesktopTheme(), locale: await claudeDesktopLocale(), mediaConnected: Date.now() - mediaSeenAt < 2500,
         voiceConfigured: availableConnections().length > 0,
         mediaStartupTimedOut: Date.now() - hostListeningSince >= 15000,
         classifierEnabled: providerStore.classifier?.().enabled === true,
@@ -1205,6 +1225,7 @@ const address = server.address()
 if (!address || typeof address === 'string') throw new Error('Could not determine host address')
 hostListeningSince = Date.now()
 await mkdir(dirname(connectionFile), { recursive: true })
+await publishDesktopTheme()
 await writeFile(connectionFile, JSON.stringify({ url: `http://127.0.0.1:${address.port}`, token }), { mode: 0o600 })
 console.log(`VoiceMesh media host: http://127.0.0.1:${address.port}/media/`)
 const mediaWorker = await startBackgroundMedia(`http://127.0.0.1:${address.port}/media/`)

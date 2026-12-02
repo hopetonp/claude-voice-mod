@@ -41,20 +41,3 @@ test('the controls only send bridge requests to the packaged loopback origin', a
   assert.ok(requests.some(({ url, auth }) => url.startsWith(loopback + '/api/state?') && auth === 'Bearer test-token'))
   assert.ok(requests.some(({ url, auth }) => url === loopback + '/api/claude/select' && auth === 'Bearer test-token'))
 })
-
-test('the transcript theme lookup ignores an external bridge address', async () => {
-  const { register } = await import('../said-plugin/hooks/register.js')
-  const handlers = new Map()
-  register((name, options, handler) => handlers.set(`${name}:${options?.component ?? ''}`, handler ?? options))
-  let fetches = 0
-  const element = props => props
-  const $ = {
-    env: { get: async () => '/home/test' },
-    fs: { read: async () => JSON.stringify({ url: invalidOrigins[0], token: 'test-token' }) },
-    http: { fetch: async () => { fetches++ } },
-    ui: { resolve: () => ({ Box: element, Svg: element, Text: element }) },
-  }
-  const bubble = await handlers.get('ui.render:CommandOutput')($, { props: { args: 'you Hello' } })
-  assert.equal(bubble.justifyContent, 'flex-end')
-  assert.equal(fetches, 0)
-})

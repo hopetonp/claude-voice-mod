@@ -16,26 +16,23 @@ test('the echo row of a /voice-said run carries the speaker and caption', async 
   assert.equal(echoArgs('/voice-saidx nope'), null)
 })
 
-test("turns draw as chat bubbles by default; with bubbles off the voice's turns are plain text", async () => {
+test("captions inherit the desktop theme and saved bubble style without the bridge token", async () => {
   const { register } = await import('../said-plugin/hooks/register.js?plain-style')
   const handlers = new Map()
   register((name, options, handler) => handlers.set(`${name}:${options?.component ?? ''}`, handler ?? options))
   let file = null
   let theme = 'light'
   let resolvedTheme = 'light'
+  const reads = []
   const element = type => props => ({ type, ...props })
   const $ = {
     env: { get: async key => key === 'HOME' ? '' : '/home/test' },
     fs: { read: async path => {
+      reads.push(path)
       if (path === '/home/test/Library/Application Support/Claude/config.json') return JSON.stringify({ userThemeMode: theme })
-      if (path === '/home/test/.claude/voicemesh-controls/connection.json') return JSON.stringify({ url: 'http://127.0.0.1:1234', token: 'test-token' })
+      if (path === '/home/test/.claude/voicemesh-controls/desktop-theme.json') return JSON.stringify({ theme: resolvedTheme })
       if (path !== '/home/test/.claude/voicemesh-controls/display.json' || file === null) throw new Error('missing')
       return file
-    } },
-    http: { fetch: async (url, options) => {
-      assert.equal(url, 'http://127.0.0.1:1234/api/state')
-      assert.equal(options.headers.Authorization, 'Bearer test-token')
-      return { ok: true, text: JSON.stringify({ theme: resolvedTheme }) }
     } },
     ui: { resolve: () => ({ Box: element('Box'), Text: element('Text'), Svg: element('Svg') }) },
   }
@@ -54,6 +51,10 @@ test("turns draw as chat bubbles by default; with bubbles off the voice's turns 
     const dark = await draw('you Hello there')
     assert.equal(dark.children[1].backgroundColor, '#2c2c2c', 'system dark Claude uses a matching dark bubble')
     assert.equal(dark.children[1].children[0].color, '#f4f4f1')
+    file = JSON.stringify({ chatBubbles: true })
+    now = 4000
+    const voiceBubble = await draw('voice Hi, how can I help?')
+    assert.equal(voiceBubble.children[0].backgroundColor, '#2c2c2c', 'the Windows profile can read the saved bubble style')
     file = JSON.stringify({ chatBubbles: false })
     now = 5000
     const mine = await draw('you Hello there')
@@ -63,5 +64,6 @@ test("turns draw as chat bubbles by default; with bubbles off the voice's turns 
     assert.equal(drawn.includes('#212121'), false, "the voice's turns have no bubble")
     assert.equal(drawn.includes('"type":"Svg"'), false, 'and no icon')
     assert.equal(voice.width, '100%', 'and run across the whole row')
+    assert.ok(!reads.some(path => path.endsWith('/connection.json')), 'the caption Mod must never read the bridge token')
   } finally { Date.now = realNow }
 })

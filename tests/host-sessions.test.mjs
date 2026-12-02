@@ -37,6 +37,15 @@ async function startHost({ transcripts, tasks, claudeTranscript } = {}) {
 
 const request = (sessionId, id) => ({ id, text: `Work for ${sessionId}`, mode: 'submit', sessionId })
 
+test('the host publishes only the desktop theme for the caption companion', async () => {
+  const host = await startHost()
+  try {
+    const { body } = await host.call('GET', '/api/state')
+    assert.ok(['light', 'dark'].includes(body.theme))
+    assert.deepEqual(JSON.parse(await readFile(join(host.dir, 'desktop-theme.json'), 'utf8')), { theme: body.theme })
+  } finally { await host.stop() }
+})
+
 test('a completed turn missed during reload heals from its exact Claude transcript', async () => {
   const task = { ...request('session-a', 'lost-completion'), status: 'running', turnId: 'desktop-turn',
     claimedAt: 1000, result: null, playbackId: 1 }

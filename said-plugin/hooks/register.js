@@ -34,15 +34,8 @@ async function desktopTheme($) {
   }
   if (!theme && home) {
     try {
-      const { url, token } = JSON.parse(await $.fs.read(`${home}/.claude/voicemesh-controls/connection.json`))
-      const port = typeof url === 'string' && /^http:\/\/127\.0\.0\.1:([1-9][0-9]{0,4})$/.exec(url)?.[1]
-      if (port && Number(port) <= 65535 && typeof token === 'string' && token) {
-        const response = await $.http.fetch(`${url}/api/state`, { headers: { Authorization: `Bearer ${token}` } })
-        if (response.ok) {
-          const resolved = JSON.parse(response.text).theme
-          if (resolved === 'light' || resolved === 'dark') theme = resolved
-        }
-      }
+      const { theme: resolved } = JSON.parse(await $.fs.read(`${home}/.claude/voicemesh-controls/desktop-theme.json`))
+      if (resolved === 'light' || resolved === 'dark') theme = resolved
     } catch {}
   }
   appearance = { theme: theme ?? appearance.theme, at: Date.now() }
@@ -52,7 +45,7 @@ async function chatBubbles($) {
   if (Date.now() - display.at < 1000) return display.chatBubbles
   let chat = false
   try {
-    const home = await $.env.get('HOME')
+    const home = await $.env.get('HOME') || await $.env.get('USERPROFILE')
     chat = JSON.parse(await $.fs.read(`${home}/.claude/voicemesh-controls/display.json`)).chatBubbles === true
   } catch {}
   display = { chatBubbles: chat, at: Date.now() }

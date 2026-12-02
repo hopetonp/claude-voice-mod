@@ -233,7 +233,7 @@ async function refresh($) {
         if (!(result.finishedAt > loadedAt) || announced.has(finish(result))) continue
         announced.add(finish(result))
         $.ui.toast(`${[result.folder, result.title].filter(Boolean).join(' · ') || 'Another session'}: work finished`)
-        void control($, 'chime')
+        void sendVoiceControl($, 'chime')
       }
     }
     announced = new Set([...announced].filter(key => elsewhere.some(result => finish(result) === key)))
@@ -636,7 +636,7 @@ async function ensureConnected($, { timeoutMs = 8000 } = {}) {
   return false
 }
 
-async function control($, action) {
+async function sendVoiceControl($, action) {
   // Starting voice brings a host up if none is running; stopping or muting has nothing to do without one.
   if (action === 'start') {
     if (connection === null) show($, vt('status.connecting'))
@@ -805,7 +805,8 @@ async function openSettings($, surface) {
 // The voice row above the prompt.
 function voiceStrip($, e, original) {
   drawnVoicePhase = media.phase
-  const { Box, Button, Client, Svg, Text } = $.ui.resolve(e)
+  const ui = $.ui.resolve(e)
+  const { Box, Button, Svg, Text } = ui
   const colors = voiceColors(media.theme)
   const parked = media.phase === 'standby'
   const connecting = media.phase === 'connecting'
@@ -829,7 +830,7 @@ function voiceStrip($, e, original) {
     children: [
       Svg({ source: voiceIcon(glyph, color, hoveredControl === `voice-icon-${action}` ? colors.hover : undefined), width: 26, height: 26, alt }),
       Box({ position: 'absolute', top: 0, left: 0,
-        children: [Client({ key: `voice-icon-${action}`, module: './voice-hit-client.js', props: { action, height: BUTTON_ROWS }, width: 3, height: BUTTON_ROWS })] }),
+        children: [ui.Client({ key: `voice-icon-${action}`, module: './voice-hit-client.js', props: { action, height: BUTTON_ROWS }, width: 3, height: BUTTON_ROWS })] }),
     ],
   })
   const hints = [
@@ -932,7 +933,7 @@ function voiceStrip($, e, original) {
               Svg({ source: voiceButtonIcon(media.phase, media.muted, media.theme, hoveredControl === 'voice-toggle'), width: BUTTON_SIZE, height: BUTTON_SIZE, alt: vt(active ? 'control.stop' : 'control.start') }),
               Box({
                 position: 'absolute', top: 0, left: 0,
-                children: [Client({ key: 'voice-toggle', module: './voice-toggle-client.js', width: 4, height: BUTTON_ROWS })],
+                children: [ui.Client({ key: 'voice-toggle', module: './voice-toggle-client.js', width: 4, height: BUTTON_ROWS })],
               }),
             ],
           }),
@@ -1072,13 +1073,13 @@ export function register(on) {
     }
 
     if (e.element === 'voice-toggle' && e.data?.action === 'toggle') {
-      await (media.voiceConfigured === false ? openSettings($, e.surface) : control($, ['offline', 'idle', 'error', 'needs-activation'].includes(media.phase) ? 'start' : 'stop'))
+      await (media.voiceConfigured === false ? openSettings($, e.surface) : sendVoiceControl($, ['offline', 'idle', 'error', 'needs-activation'].includes(media.phase) ? 'start' : 'stop'))
     }
     if (e.element?.startsWith('voice-icon-')) {
       const action = e.data?.action
       if (action === 'settings') await openSettings($, e.surface)
-      else if (['mute', 'speaker-mute'].includes(action)) await control($, action)
-      else if (action === 'resume') await control($, 'start')
+      else if (['mute', 'speaker-mute'].includes(action)) await sendVoiceControl($, action)
+      else if (action === 'resume') await sendVoiceControl($, 'start')
     }
     return next(e)
   })
@@ -1236,10 +1237,11 @@ export function register(on) {
     // its own prompt area), so it is recorded and a minimal row with the start button is drawn instead.
     try { return voiceStrip($, e, original) } catch (error) {
       void recordDrawError($, error)
-      const { Box, Client, Text } = $.ui.resolve(e)
+      const ui = $.ui.resolve(e)
+      const { Box, Text } = ui
       return Box({ flexDirection: 'column', children: [original, Box({ flexDirection: 'row', justifyContent: 'flex-end', columnGap: 1, alignItems: 'center', children: [
         Text({ dimColor: true, children: ['Voice row error (logged)'] }),
-        Box({ position: 'relative', width: 4, height: BUTTON_ROWS, children: [Client({ key: 'voice-toggle', module: './voice-toggle-client.js', width: 4, height: BUTTON_ROWS })] }),
+        Box({ position: 'relative', width: 4, height: BUTTON_ROWS, children: [ui.Client({ key: 'voice-toggle', module: './voice-toggle-client.js', width: 4, height: BUTTON_ROWS })] }),
       ] })] })
     }
   })

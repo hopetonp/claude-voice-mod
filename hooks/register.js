@@ -1000,7 +1000,6 @@ async function ensurePackagedHost($) {
   if (!hasModHost && !await $.fs.exists(`${root}/launch-host.vbs`) || packagedHostStarting) return
   const home = await $.env.get('HOME') ?? await $.env.get('USERPROFILE')
   if (!home) return
-  if (!await $.env.get('HOME')) await $.env.set('HOME', home)
   if (await packagedHostRunning($, home)) return
 
   packagedHostStarting = true

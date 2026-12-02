@@ -1,15 +1,10 @@
 import { createRoot } from 'react-dom/client'
 import { closePreviewSession } from './client/claude-backend.ts'
-import { dismissSettings, type SettingsWindowApi } from '@voicemesh/composer/desktop'
+import { dismissSettings } from '@voicemesh/composer/desktop'
+import type {} from './environment.d.ts'
 import '@voicemesh/settings-editor/style.css'
 import './shell.css'
 import { SettingsShell } from './client/settings-shell.tsx'
-
-declare global {
-  interface Window {
-    __TAURI__?: SettingsWindowApi
-  }
-}
 
 async function closeSettings(): Promise<void> {
   await dismissSettings(window.__TAURI__, closePreviewSession)

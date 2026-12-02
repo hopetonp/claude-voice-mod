@@ -45,7 +45,9 @@ test('desktop session attach restarts macOS and both Windows package layouts', a
     const events = new Map()
     const spawned = []
     register((name, callback) => events.set(name, callback))
-    const env = { HOME: '/home/user', LOCALAPPDATA: '/local' }
+    const env = layout === 'mac'
+      ? { HOME: '/home/user' }
+      : { USERPROFILE: '/home/user', LOCALAPPDATA: '/local' }
     const install = '/local/VoiceMesh/ClaudeVoice'
     const $ = {
       clock: { every() {} },

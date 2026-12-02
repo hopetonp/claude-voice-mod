@@ -44,6 +44,12 @@ Run `uninstall.sh` on macOS or `uninstall.ps1` on Windows from the installed pac
 
 ## Security
 
+The Claude Mod sends its bridge requests only to `http://127.0.0.1:<port>`. The local host selects the port and writes it with a bridge token to `connection.json` in the VoiceMesh user data directory. The Mod checks that the saved address is an IPv4 loopback origin with a valid port before using the token. The companion voice bubble uses the same local bridge for theme information.
+
+The bridge exchanges voice state and controls, the selected Claude session ID and working directory, voice captions and requests, and Claude's progress and replies for voice requests. These requests carry the local bridge token. The local host and its audio client handle the network connections to configured voice and classification providers separately.
+
+For a turn started by a voice request, the `turn.step` hook forwards Claude's streamed response unchanged. When a step includes a tool call, the hook can send up to 1,000 characters of the step's visible text to the local voice host as a progress update. The hook does not add, change, or approve tool calls.
+
 Provider keys are saved locally in Claude's user data under `.claude/voicemesh-controls/providers.json`; they are not encrypted by this Mod or stored in your Claude account. The local host listens on `127.0.0.1` and omits keys from settings responses. Audio and text are sent to the voice providers you configure. If you enable request classification, its provider also receives the spoken request and context. Uninstalling leaves your settings and keys in place unless you explicitly use the purge option.
 
 Claude Voice Mod is available under the [MIT License](LICENSE). Third-party components retain their own terms.

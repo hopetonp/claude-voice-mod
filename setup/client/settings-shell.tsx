@@ -1,11 +1,9 @@
 import { useEffect, useState } from 'react'
+import type {} from '../environment.d.ts'
 import { createTranslator, VoiceSettingsEditor } from '@voicemesh/settings-editor'
 import { claudeBackend, codingDiagnostics, requestUpdateCheck, installUpgrade, type UpdateCheck } from './claude-backend.ts'
 import { CodingDiagnostics } from './coding-diagnostics.tsx'
 import { voiceText } from '../../hooks/voice-status-i18n.js'
-
-declare const __VOICEMESH_COMPOSER_VERSION__: string
-declare const __VOICE_MOD_VERSION__: string
 
 const sections = ['display', 'provider', 'conversation', 'troubleshooting'] as const
 const sectionStorageKey = 'voicemesh-claude-settings-section'

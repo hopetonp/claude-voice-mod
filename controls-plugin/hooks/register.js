@@ -625,13 +625,10 @@ async function loadHistory($) {
   savedHistory = Array.isArray(stored) ? stored.filter(row => typeof row?.id === 'string' && typeof row?.line === 'string').slice(-128) : []
 }
 
-// Makes sure a host is up with its media page connected, starting the host when none answers. Resolves
-// true once it takes controls, false if it did not come up in time. Call it from anything that needs voice
-// now; never from the polling timer, which would keep restarting a host that shut itself down.
-async function ensureConnected($, { timeoutMs = 8000 } = {}) {
+// Wait for the installed launcher and the host's media worker to become ready.
+async function ensureConnected($, { timeoutMs = 25_000 } = {}) {
   if (connection === null) await refresh($)
   if (connection !== null && media.mediaConnected) return true
-  if (connection === null) await ensurePackagedHost($).catch(() => {})
   const deadline = Date.now() + timeoutMs
   while (Date.now() < deadline) {
     await $.clock.sleep(250)
@@ -642,7 +639,7 @@ async function ensureConnected($, { timeoutMs = 8000 } = {}) {
 }
 
 async function sendVoiceControl($, action) {
-  // Starting voice brings a host up if none is running; stopping or muting has nothing to do without one.
+  // Starting voice can wait for the launcher. Stopping or muting requires a live host.
   if (action === 'start') {
     if (connection === null) show($, vt('status.connecting'))
     if (!await ensureConnected($)) return $.ui.toast(vt('status.hostNotConnected'))
@@ -977,55 +974,6 @@ async function recordDrawError($, error) {
   } catch {}
 }
 
-// Start the registered launcher so the host also returns after Claude reopens.
-let packagedHostStarting = false
-
-async function packagedHostRunning($, home) {
-  try {
-    const saved = await readConnection($, home)
-    const response = await $.http.fetch(`http://127.0.0.1:${saved.port}/api/state`, {
-      redirect: 'manual',
-      headers: { Authorization: `Bearer ${saved.token}` },
-    })
-    return response.ok
-  } catch { return false }
-}
-
-async function ensurePackagedHost($) {
-  let root = $.plugin.root
-  // macOS keeps the host registered with launchd after a clean desktop shutdown.
-  const macHome = await $.env.get('HOME')
-  if (macHome && await $.fs.exists(`${macHome}/Library/LaunchAgents/com.voicemesh.claude-host.plist`)) {
-    if (await packagedHostRunning($, macHome)) return
-    for await (const _ of $.process.spawn({ argv: ['/bin/launchctl', 'start', 'com.voicemesh.claude-host'] })) {}
-    return
-  }
-  const modBootstrap = `${root}/app/scripts/bootstrap-host.js`
-  const hasModHost = await $.fs.exists(modBootstrap)
-  // The full Windows installer keeps the launcher outside the cached Mod.
-  if (!hasModHost && !await $.fs.exists(`${root}/launch-host.vbs`)) {
-    const localAppData = await $.env.get('LOCALAPPDATA')
-    if (!localAppData) return
-    root = `${localAppData}/VoiceMesh/ClaudeVoice`
-  }
-  if (!hasModHost && !await $.fs.exists(`${root}/launch-host.vbs`) || packagedHostStarting) return
-  const home = await $.env.get('HOME') ?? await $.env.get('USERPROFILE')
-  if (!home) return
-  if (await packagedHostRunning($, home)) return
-
-  packagedHostStarting = true
-  const windows = await $.env.get('WINDIR') ?? 'C:/Windows'
-  const stream = $.process.spawn({
-    argv: hasModHost ? ['node', modBootstrap] : [`${windows}/System32/wscript.exe`, `${root}/launch-host.vbs`],
-    cwd: `${root}/app`,
-  })
-  void (async () => {
-    try { for await (const _ of stream) {} }
-    catch { /* The voice row reports a disconnected host. */ }
-    finally { packagedHostStarting = false }
-  })()
-}
-
 const VOICE_CONTINUITY = `# VoiceMesh voice
 
 The user may be talking to you by voice through the VoiceMesh Mod. Its host runs locally; its address and token are in ~/.claude/voicemesh-controls/connection.json ({ "url", "token" }).
@@ -1100,7 +1048,6 @@ export function register(on) {
   // the newest attach owns the voice. A detach changes nothing: the next attach takes over.
   on('session.attach', async ($, e, next) => {
     startPolling($)
-    if (e.surface === 'desktop') await ensurePackagedHost($).catch(() => {})
     if (e.surface === 'desktop') await selectThisSession($).catch(() => {})
     return next(e)
   })
@@ -1115,7 +1062,6 @@ export function register(on) {
     startPolling($)
     // Show the row immediately; storage, host startup and history delivery may all wait.
     void (async () => {
-      await ensurePackagedHost($).catch(() => {})
       sessionId = await $.session.id()
       completionOutbox = createCompletionOutbox({
         load: () => $.store.get('voice-completions').catch(() => []),

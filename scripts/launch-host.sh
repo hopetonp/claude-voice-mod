@@ -14,4 +14,4 @@ fi
 "$node_path" "$requirements/node-requirement.cjs" || exit 78
 PATH="$(dirname "$node_path"):${PATH:-/usr/bin:/bin}"
 export PATH
-exec "$node_path" --max-semi-space-size=2 "$scripts/launch-host.js" "$@"
+exec "$node_path" --max-semi-space-size=2 "$scripts/watch-claude.js" "$@"

@@ -26,7 +26,9 @@ if [ "$source_dir" = "$destination" ]; then
   exit 1
 fi
 
-launchctl bootout "gui/$(id -u)/com.voicemesh.claude-host" >/dev/null 2>&1 || true
+for service in com.voicemesh.claude-launcher com.voicemesh.claude-host; do
+  launchctl bootout "gui/$(id -u)/$service" >/dev/null 2>&1 || true
+done
 mkdir -p "$(dirname "$destination")"
 rm -rf "$destination"
 ditto "$source_dir" "$destination"

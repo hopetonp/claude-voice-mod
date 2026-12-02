@@ -20,7 +20,7 @@ export async function stageReleaseApp(destination) {
   await cp(join(root, 'node_modules/@voicemesh/composer/lib/local-runtime'), join(destination, 'host/local-runtime'), { recursive: true })
   await cp(join(root, 'host/desktop-lifecycle.js'), join(destination, 'host/desktop-lifecycle.js'))
   await mkdir(join(destination, 'scripts'), { recursive: true })
-  for (const name of ['launch-host.js', 'launch-host.sh', 'install-host-macos.js']) {
+  for (const name of ['launch-host.js', 'watch-claude.js', 'launch-host.sh', 'install-host-macos.js']) {
     await cp(join(root, 'scripts', name), join(destination, 'scripts', name))
   }
   for (const name of ['node-requirement.cjs', 'node-minimum']) {

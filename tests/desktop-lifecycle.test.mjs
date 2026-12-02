@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { desktopRunning, watchDesktop } from '../host/desktop-lifecycle.js'
+import { desktopRunning, superviseDesktop, watchDesktop } from '../host/desktop-lifecycle.js'
 
 const macMain = '/Applications/Claude.app/Contents/MacOS/Claude'
 const probe = (platform, stdout) => desktopRunning({ platform, execute: async () => ({ stdout }) })
@@ -39,32 +39,40 @@ test('desktop shutdown requires consecutive absences and runs only once', async 
 })
 
 
-test('desktop session attach restarts macOS and both Windows package layouts', async () => {
+test('launcher waits for Claude, runs one host at a time, and restarts on reopen', async () => {
+  const stop = new AbortController()
+  const states = [false, null, true, false, true]
+  const launches = []
+  await superviseDesktop({
+    signal: stop.signal,
+    intervalMs: 1,
+    probe: async () => states.shift(),
+    launch: async signal => {
+      assert.equal(signal, stop.signal)
+      launches.push(states.length)
+      if (launches.length === 2) stop.abort()
+    },
+  })
+  assert.deepEqual(launches, [2, 0])
+})
+
+test('attaching to Claude Desktop selects the session without starting a process', async () => {
   const { register } = await import('../controls-plugin/hooks/register.js')
-  for (const layout of ['mac', 'windows-mod', 'windows-full']) {
-    const events = new Map()
-    const spawned = []
-    register((name, callback) => events.set(name, callback))
-    const env = layout === 'mac'
-      ? { HOME: '/home/user' }
-      : { USERPROFILE: '/home/user', LOCALAPPDATA: '/local' }
-    const install = '/local/VoiceMesh/ClaudeVoice'
-    const $ = {
-      clock: { every() {} },
-      plugin: { root: '/plugin' },
-      env: { get: async key => env[key] },
-      fs: {
-        exists: async path => path === (layout === 'mac'
-          ? '/home/user/Library/LaunchAgents/com.voicemesh.claude-host.plist'
-          : layout === 'windows-mod' ? '/plugin/app/scripts/bootstrap-host.js' : `${install}/launch-host.vbs`),
-        read: async () => { throw new Error('No host discovery') },
-      },
-      process: { spawn: options => (async function* () { spawned.push(options.argv) })() },
-    }
-    await events.get('session.attach')($, { surface: 'desktop' }, async event => event)
-    assert.deepEqual(spawned, [layout === 'mac'
-      ? ['/bin/launchctl', 'start', 'com.voicemesh.claude-host']
-      : layout === 'windows-mod' ? ['node', '/plugin/app/scripts/bootstrap-host.js']
-        : ['C:/Windows/System32/wscript.exe', `${install}/launch-host.vbs`]])
+  const events = new Map()
+  const requests = []
+  register((name, callback) => events.set(name, callback))
+  const $ = {
+    clock: { every() {} },
+    env: { get: async name => name === 'USERPROFILE' ? 'C:/Users/example' : undefined },
+    fs: { read: async () => JSON.stringify({ url: 'http://127.0.0.1:61445', token: 'test-token' }) },
+    session: { id: async () => 'test-session', cwd: async () => '/project' },
+    ui: { invalidate() {} },
+    http: { fetch: async (url, options) => {
+      requests.push({ url, body: options.body })
+      return { ok: true, text: '{}' }
+    } },
   }
+  await events.get('session.attach')($, { surface: 'desktop' }, async event => event)
+  const selection = requests.find(request => request.url.endsWith('/api/claude/select'))
+  assert.deepEqual(JSON.parse(selection.body), { sessionId: 'test-session', cwd: '/project' })
 })

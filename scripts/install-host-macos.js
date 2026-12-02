@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { mkdir, realpath, rename, writeFile } from 'node:fs/promises'
+import { mkdir, realpath, rename, rm, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { dirname, isAbsolute, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -7,18 +7,23 @@ import { fileURLToPath } from 'node:url'
 if (process.platform !== 'darwin') throw new Error('This installer supports macOS only')
 
 const root = fileURLToPath(new URL('..', import.meta.url))
-const label = 'com.voicemesh.claude-host'
+const label = 'com.voicemesh.claude-launcher'
+const oldLabel = 'com.voicemesh.claude-host'
 const domain = `gui/${process.getuid()}`
 const plist = join(homedir(), 'Library', 'LaunchAgents', `${label}.plist`)
 const logDir = join(homedir(), '.claude', 'voicemesh-controls')
 const escapeXml = value => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
 const element = (tag, value) => `<${tag}>${escapeXml(value)}</${tag}>`
 
+async function removeService(service) {
+  try { execFileSync('launchctl', ['bootout', `${domain}/${service}`], { stdio: 'ignore' }) } catch {}
+  await rm(join(dirname(plist), `${service}.plist`), { force: true })
+}
+
 if (process.argv[2] === '--remove') {
-  try { execFileSync('launchctl', ['bootout', `${domain}/${label}`], { stdio: 'ignore' }) } catch {}
-  const { rm } = await import('node:fs/promises')
-  await rm(plist, { force: true })
-  console.log('VoiceMesh host login service removed')
+  await removeService(label)
+  await removeService(oldLabel)
+  console.log('VoiceMesh launcher login service removed')
   process.exit(0)
 }
 
@@ -44,7 +49,7 @@ ${element('key', 'ProgramArguments')}<array>${args.map(value => element('string'
 ${element('key', 'WorkingDirectory')}${element('string', root)}
 ${element('key', 'EnvironmentVariables')}<dict>${element('key', 'PATH')}${element('string', servicePath)}</dict>
 ${element('key', 'RunAtLoad')}<true/>
-${element('key', 'KeepAlive')}<dict>${element('key', 'SuccessfulExit')}<false/></dict>
+${element('key', 'KeepAlive')}<true/>
 ${element('key', 'ThrottleInterval')}<integer>60</integer>
 ${element('key', 'StandardOutPath')}${element('string', join(logDir, 'host.stdout.log'))}
 ${element('key', 'StandardErrorPath')}${element('string', join(logDir, 'host.stderr.log'))}
@@ -57,6 +62,7 @@ await Promise.all(['host.stdout.log', 'host.stderr.log'].map(name => writeFile(j
 const temporary = `${plist}.${process.pid}.tmp`
 await writeFile(temporary, xml, { mode: 0o600, flag: 'wx' })
 execFileSync('plutil', ['-lint', temporary], { stdio: 'ignore' })
+await removeService(oldLabel)
 try { execFileSync('launchctl', ['bootout', `${domain}/${label}`], { stdio: 'ignore' }) } catch {}
 await rename(temporary, plist)
 // launchd may still be tearing down the old service just after bootout returns.
@@ -69,4 +75,4 @@ for (let attempt = 0; attempt < 30; attempt++) {
   }
 }
 if (bootstrapError) throw bootstrapError
-console.log(`VoiceMesh host login service installed: ${plist}`)
+console.log(`VoiceMesh launcher login service installed: ${plist}`)

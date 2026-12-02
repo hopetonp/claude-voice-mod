@@ -33,7 +33,7 @@ package_dir="release/voicemesh-claude-macos-$(node -p 'process.arch')-$(node -p 
 sh "$package_dir/install.sh"
 ```
 
-Confirm that `release.json` in the package directory matches the current Mod version and Mac architecture. After installation, check that `claude plugin list` shows `voicemesh-controls` and `voicemesh-said` enabled, and `launchctl list com.voicemesh.claude-host` shows the host. Report any failure. Tell the user to restart Claude and open Voice settings to configure a provider key, model, and voice.
+Confirm that `release.json` in the package directory matches the current Mod version and Mac architecture. After installation, check that `claude plugin list` shows `voicemesh-controls` and `voicemesh-said` enabled, and `launchctl list com.voicemesh.claude-launcher` shows the launcher. Report any failure. Tell the user to restart Claude and open Voice settings to configure a provider key, model, and voice.
 
 ### Windows
 

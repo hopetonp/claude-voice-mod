@@ -18,8 +18,10 @@ if [ "$staging" = false ]; then
   claude plugin uninstall voicemesh-controls@voicemesh-local --keep-data -y >/dev/null 2>&1 || true
   claude plugin uninstall voicemesh-said@voicemesh-local --keep-data -y >/dev/null 2>&1 || true
   claude plugin marketplace remove voicemesh-local >/dev/null 2>&1 || true
-  launchctl bootout "gui/$(id -u)/com.voicemesh.claude-host" >/dev/null 2>&1 || true
-  rm -f "$user_dir/Library/LaunchAgents/com.voicemesh.claude-host.plist"
+  for service in com.voicemesh.claude-launcher com.voicemesh.claude-host; do
+    launchctl bootout "gui/$(id -u)/$service" >/dev/null 2>&1 || true
+    rm -f "$user_dir/Library/LaunchAgents/$service.plist"
+  done
 fi
 # Caches and legacy packaged builds contain no saved provider credentials.
 rm -rf "$support/com.voicemesh.claude.settings" \

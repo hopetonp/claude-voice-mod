@@ -1,10 +1,14 @@
 # Match the complete installed script argument, never the shared Node executable.
-function Test-VoiceMeshHostCommand($CommandLine, $Destination) {
+function Test-VoiceMeshScriptCommand($CommandLine, $Destination, $ScriptName) {
     if (-not $CommandLine) { return $false }
     $CommandLine = $CommandLine.Replace('/', '\')
-    $script = (Join-Path $Destination 'app\scripts\launch-host.js').Replace('/', '\')
+    $script = (Join-Path $Destination ('app\scripts\' + $ScriptName)).Replace('/', '\')
     $escaped = [regex]::Escape($script)
     return [regex]::IsMatch($CommandLine, '(?i)(?<!\S)(?:"' + $escaped + '"|' + $escaped + ')(?!\S)')
+}
+
+function Test-VoiceMeshHostCommand($CommandLine, $Destination) {
+    Test-VoiceMeshScriptCommand $CommandLine $Destination 'launch-host.js'
 }
 
 function Test-VoiceMeshMediaCommand($CommandLine, $MediaProfile) {
@@ -15,6 +19,13 @@ function Test-VoiceMeshMediaCommand($CommandLine, $MediaProfile) {
 }
 
 function Stop-VoiceMeshProcesses($Destination, $MediaProfile) {
+    # Stop the launcher first, then inspect again so it cannot restart the host during cleanup.
+    foreach ($launcher in @(Get-CimInstance Win32_Process -Filter "Name = 'node.exe'")) {
+        if (Test-VoiceMeshScriptCommand $launcher.CommandLine $Destination 'watch-claude.js') {
+            Stop-Process -Id $launcher.ProcessId -Force -ErrorAction SilentlyContinue
+            Wait-Process -Id $launcher.ProcessId -Timeout 5 -ErrorAction SilentlyContinue
+        }
+    }
     $processes = @(Get-CimInstance Win32_Process)
     $owned = [System.Collections.Generic.HashSet[int]]::new()
     $settings = (Join-Path $Destination 'app\settings-window\src-tauri\target\release\voicemesh-settings-window.exe').Replace('/', '\')

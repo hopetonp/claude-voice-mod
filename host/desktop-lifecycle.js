@@ -1,7 +1,9 @@
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
+import { setTimeout as delay } from 'node:timers/promises'
 
 const run = promisify(execFile)
+const desktopCheckMs = 15_000
 
 // Inspect the main app, not Claude Code or an Electron helper left after app exit.
 export async function desktopRunning({ platform = process.platform, execute = run } = {}) {
@@ -21,7 +23,7 @@ export async function desktopRunning({ platform = process.platform, execute = ru
   return null
 }
 
-export function watchDesktop({ onExit, probe = desktopRunning, intervalMs = 15_000 } = {}) {
+export function watchDesktop({ onExit, probe = desktopRunning, intervalMs = desktopCheckMs } = {}) {
   let absent = 0
   let checking = false
   const timer = setInterval(async () => {
@@ -40,4 +42,15 @@ export function watchDesktop({ onExit, probe = desktopRunning, intervalMs = 15_0
   }, intervalMs)
   timer.unref()
   return () => clearInterval(timer)
+}
+
+// While the host runs it owns the exit check. The launcher only probes when idle.
+export async function superviseDesktop({ signal, launch, probe = desktopRunning, intervalMs = desktopCheckMs }) {
+  while (!signal.aborted) {
+    const running = await probe()
+    if (running === true && !signal.aborted) await launch(signal)
+    if (signal.aborted) break
+    try { await delay(intervalMs, undefined, { signal }) }
+    catch (error) { if (error.name !== 'AbortError') throw error }
+  }
 }

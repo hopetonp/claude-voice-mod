@@ -20,13 +20,13 @@ Download the matching ZIP and `SHA256SUMS` from the same release. Compare the ZI
 
 ### macOS
 
-Run `sh install.sh` from the extracted package directory. The installer copies the complete package to `~/Library/Application Support/VoiceMesh/ClaudeVoice`, registers the local host, and installs both Mods. Confirm that `release.json` matches the downloaded version and Mac architecture. Then check that `claude plugin list` shows `voicemesh-controls` and `voicemesh-said` enabled and `launchctl list com.voicemesh.claude-host` shows the host.
+Run `sh install.sh` from the extracted package directory. The installer copies the complete package to `~/Library/Application Support/VoiceMesh/ClaudeVoice`, registers the login launcher, and installs both Mods. Confirm that `release.json` matches the downloaded version and Mac architecture. Then check that `claude plugin list` shows `voicemesh-controls` and `voicemesh-said` enabled and `launchctl list com.voicemesh.claude-launcher` shows the launcher.
 
 If macOS blocks the settings app because the release is unsigned, report the warning to the user. Apple provides an **Open Anyway** option in System Settings → Privacy & Security for software the user trusts.
 
 ### Windows
 
-Extract the ZIP in Explorer or PowerShell. Run `install.ps1` from the extracted package directory in PowerShell. The installer copies the complete package to `%LOCALAPPDATA%\VoiceMesh\ClaudeVoice`, creates a Startup shortcut for the local host, and installs both Mods. Confirm that `release.json` matches the downloaded version and x64 architecture. Then check that `claude plugin list` shows both Mods enabled, a host process is running `app\scripts\launch-host.js`, and the Startup folder contains `VoiceMesh Claude Voice.lnk`.
+Extract the ZIP in Explorer or PowerShell. Run `install.ps1` from the extracted package directory in PowerShell. The installer copies the complete package to `%LOCALAPPDATA%\VoiceMesh\ClaudeVoice`, creates a Startup shortcut for the launcher, and installs both Mods. Confirm that `release.json` matches the downloaded version and x64 architecture. Then check that `claude plugin list` shows both Mods enabled, a host process is running `app\scripts\launch-host.js`, and the Startup folder contains `VoiceMesh Claude Voice.lnk`.
 
 If PowerShell blocks the downloaded script under its execution policy, ask the user to approve a process-scoped invocation with `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\install.ps1`; do not change the computer-wide policy.
 

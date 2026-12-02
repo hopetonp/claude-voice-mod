@@ -25,7 +25,13 @@ async function desktopTheme($) {
   const home = await $.env.get('HOME').catch(() => '') || await $.env.get('USERPROFILE').catch(() => '')
   const appdata = await $.env.get('APPDATA').catch(() => '')
   let theme = null
-  for (const path of [appdata && `${appdata}/Claude/config.json`, home && `${home}/Library/Application Support/Claude/config.json`, home && `${home}/.config/Claude/config.json`].filter(Boolean)) {
+  const configPaths = [
+    appdata && appdata + '/Claude/config.json',
+    home && home + '/Library/Application Support/Claude/config.json',
+    home && home + '/.config/Claude/config.json',
+  ]
+  for (const path of configPaths) {
+    if (!path) continue
     try {
       const mode = JSON.parse(await $.fs.read(path)).userThemeMode
       if (mode === 'light' || mode === 'dark') { theme = mode; break }

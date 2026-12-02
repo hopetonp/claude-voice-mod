@@ -28,6 +28,7 @@ export function settingsApi(fetch, connection) {
   return {
     setupDialog: (theme, sessionId) => request('/api/setup-dialog', { theme, sessionId }),
     closed: () => request('/api/settings/closed', {}),
+    saveChatBubbles: chatBubbles => request('/api/display', { chatBubbles }),
     load: async () => preferences(await request('/api/settings')),
     selectProvider: async id => preferences(await request('/api/provider-selection', { id })),
     save: async (provider, fields) => preferences(await request('/api/settings', { id: provider, ...fields })),

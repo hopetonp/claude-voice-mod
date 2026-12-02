@@ -748,7 +748,7 @@ function settingsActions($) {
     saveChatBubbles: async chatBubbles => {
       redrawSettings($, { chatBubbles, notice: 'Saving…' })
       try {
-        await $.fs.write(await displayFile($), JSON.stringify({ chatBubbles }))
+        await (await settingsHost($)).saveChatBubbles(chatBubbles)
         display = { chat: chatBubbles, at: Date.now() }
         redrawSettings($, { notice: chatBubbles ? 'Turns show as chat bubbles.' : 'Turns show as plain text.' })
         redraw($)

@@ -195,16 +195,21 @@ test('chat bubbles start off; switching them on and off saves to the file the bu
   const files = new Map([['/home/test/.claude/voicemesh-controls/connection.json', JSON.stringify({ url: 'http://127.0.0.1:1234', token: 't' })]])
   const $ = {
     env: { get: async () => '/home/test' },
-    fs: { read: async path => { if (!files.has(path)) throw new Error('missing'); return files.get(path) },
-      write: async (path, text) => { files.set(path, text) } },
+    fs: { read: async path => { if (!files.has(path)) throw new Error('missing'); return files.get(path) } },
     session: { id: async () => 'claude-session' },
     command: { register: async () => {} },
     store: { get: async () => [], set: async () => {} },
     clock: { every() {} },
     config: { list: async () => [] },
     ui: { invalidate() {}, log() {}, toast() {}, resolve: () => elements, open: async () => ({ isPlaced: true }) },
-    http: { fetch: async url => {
+    http: { fetch: async (url, init) => {
       const path = new URL(url).pathname
+      if (path === '/api/display') {
+        assert.equal(init.method, 'POST')
+        assert.equal(init.headers.Authorization, 'Bearer t')
+        files.set('/home/test/.claude/voicemesh-controls/display.json', init.body)
+        return { ok: true, status: 200, text: init.body }
+      }
       const body = path === '/api/state' ? { phase: 'idle', mediaConnected: true }
         : path === '/api/settings' ? { providers: [{ id: 'openai-live', configured: true }], selectedProvider: 'openai-live' }
           : path === '/api/catalog' ? { models: [], voices: [] } : { task: null }

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { voiceBubble } from '../hooks/voice-bubble.js'
+import { voiceBubble } from '../controls-plugin/hooks/voice-bubble.js'
 
 const element = type => props => ({ type, ...props })
 const ui = { Box: element('Box'), Text: element('Text'), Svg: element('Svg') }

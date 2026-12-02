@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 async function exerciseRecovery(task) {
-  const { register } = await import(`../hooks/register.js?recovery=${task.status}`)
+  const { register } = await import(`../controls-plugin/hooks/register.js?recovery=${task.status}`)
   const handlers = new Map()
   register((name, options, handler) => {
     handlers.set(name, handler ?? options)
@@ -61,7 +61,7 @@ test('a claimed voice request can observe its turn after Mod reload', async () =
 })
 
 test('a pending Claude submission does not stop voice state polling', async () => {
-  const { register } = await import('../hooks/register.js?recovery=pending-submit')
+  const { register } = await import('../controls-plugin/hooks/register.js?recovery=pending-submit')
   const handlers = new Map()
   register((name, options, handler) => handlers.set(name, handler ?? options))
   let tick
@@ -108,7 +108,7 @@ test('a pending Claude submission does not stop voice state polling', async () =
 })
 
 test('a new pre-submit claim is released on Mod reload without replaying the prompt', async () => {
-  const { register } = await import('../hooks/register.js?recovery=pre-submit')
+  const { register } = await import('../controls-plugin/hooks/register.js?recovery=pre-submit')
   const handlers = new Map()
   register((name, options, handler) => handlers.set(name, handler ?? options))
   const posts = []
@@ -137,7 +137,7 @@ test('a new pre-submit claim is released on Mod reload without replaying the pro
 })
 
 test('a failed claim releases the Mod so the next coding request can be claimed', async () => {
-  const { register } = await import('../hooks/register.js?recovery=expired-claim')
+  const { register } = await import('../controls-plugin/hooks/register.js?recovery=expired-claim')
   const handlers = new Map()
   register((name, options, handler) => handlers.set(name, handler ?? options))
   let task = { id: 'voice-old', text: 'Old request', mode: 'submit', status: 'claimed', turnId: null }
@@ -176,7 +176,7 @@ test('a failed claim releases the Mod so the next coding request can be claimed'
 })
 
 test('a cleared Claude session takes the voice for its new id when the desktop selects it', async () => {
-  const { register } = await import('../hooks/register.js?recovery=clear')
+  const { register } = await import('../controls-plugin/hooks/register.js?recovery=clear')
   const handlers = new Map()
   register((name, options, handler) => handlers.set(name, handler ?? options))
   let currentSession = 'original-session'
@@ -208,7 +208,7 @@ test('a cleared Claude session takes the voice for its new id when the desktop s
 })
 
 test('a voice-owned tool step forwards chunks and reports only its visible milestone', async () => {
-  const { register } = await import('../hooks/register.js?recovery=milestone')
+  const { register } = await import('../controls-plugin/hooks/register.js?recovery=milestone')
   const handlers = new Map()
   register((name, options, handler) => handlers.set(name, handler ?? options))
   const posts = []
@@ -263,7 +263,7 @@ test('a voice-owned tool step forwards chunks and reports only its visible miles
 })
 
 async function orphanHarness(tag) {
-  const { register } = await import(`../hooks/register.js?orphan=${tag}`)
+  const { register } = await import(`../controls-plugin/hooks/register.js?orphan=${tag}`)
   const handlers = new Map()
   register((name, options, handler) => handlers.set(name, handler ?? options))
   const posts = []
@@ -297,7 +297,7 @@ async function orphanHarness(tag) {
 }
 
 test('host-side recovery clears stale local turn ownership and admits the next request', async () => {
-  const { register } = await import('../hooks/register.js?orphan=host-recovered')
+  const { register } = await import('../controls-plugin/hooks/register.js?orphan=host-recovered')
   const handlers = new Map()
   register((name, options, handler) => handlers.set(name, handler ?? options))
   let task = { id: 'voice-old', text: 'Old request', mode: 'submit', status: 'running', turnId: 'old-turn' }
@@ -347,7 +347,7 @@ test('a different turn starting aborts a voice turn that never completed', async
 })
 
 test('a session start before the first poll still aborts the orphaned voice turn', async () => {
-  const { register } = await import('../hooks/register.js?orphan=early')
+  const { register } = await import('../controls-plugin/hooks/register.js?orphan=early')
   const handlers = new Map()
   register((name, options, handler) => handlers.set(name, handler ?? options))
   const posts = []

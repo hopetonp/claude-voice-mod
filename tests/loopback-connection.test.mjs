@@ -12,7 +12,7 @@ const invalidOrigins = [
 ]
 
 test('the controls only send bridge requests to the packaged loopback origin', async () => {
-  const { register } = await import('../hooks/register.js')
+  const { register } = await import('../controls-plugin/hooks/register.js')
   const handlers = new Map()
   register((name, options, handler) => handlers.set(name, handler ?? options))
   const requests = []

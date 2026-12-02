@@ -55,7 +55,7 @@ test('install requests are scoped to their originating chat, deduplicated, and c
 test('the originating chat receives one install request while voice is off', async () => {
   const requests = createUpdateInstalls()
   const request = requests.request('owner', '0.1.222')
-  const { register } = await import('../hooks/register.js?update-install')
+  const { register } = await import('../controls-plugin/hooks/register.js?update-install')
   const handlers = new Map(), submitted = []
   register((name, options, handler) => handlers.set(name, handler ?? options))
   let poll

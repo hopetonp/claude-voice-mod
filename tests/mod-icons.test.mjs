@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 test('the voice bar icons send their commands to the host', async () => {
-  const { register } = await import('../hooks/register.js?icons')
+  const { register } = await import('../controls-plugin/hooks/register.js?icons')
   const handlers = new Map()
   register((name, options, handler) => handlers.set(name, handler ?? options))
   const posted = []

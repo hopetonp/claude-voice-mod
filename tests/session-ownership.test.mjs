@@ -27,7 +27,7 @@ async function mod(tag, initial, surfaces = []) {
       return { ok: true, status: 200, text: JSON.stringify(path === '/api/state' ? state : { task: null, ok: true }) }
     } },
   }
-  const { register } = await import(`../hooks/register.js?${tag}`)
+  const { register } = await import(`../controls-plugin/hooks/register.js?${tag}`)
   const handlers = new Map()
   register((name, options, handler) => handlers.set(`${name}:${options?.component ?? ''}`, handler ?? options))
   await handlers.get('session.start:')($, {}, async () => {})

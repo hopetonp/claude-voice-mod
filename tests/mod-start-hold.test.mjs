@@ -5,7 +5,7 @@ const texts = tree => tree == null || typeof tree !== 'object' ? (typeof tree ==
   : Array.isArray(tree) ? tree.flatMap(texts) : texts(tree.children)
 
 test('starting voice shows connecting until the page reports progress, without flicking back to idle', async () => {
-  const { register } = await import('../hooks/register.js?start-hold')
+  const { register } = await import('../controls-plugin/hooks/register.js?start-hold')
   const handlers = new Map()
   register((name, options, handler) => handlers.set(name, handler ?? options))
   let hostPhase = 'idle'

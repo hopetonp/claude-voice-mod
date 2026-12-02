@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { preferences, settingsApi } from '../hooks/settings-api.js'
+import { preferences, settingsApi } from '../controls-plugin/hooks/settings-api.js'
 
 const reply = { selectedProvider: 'xai', providers: [
   { id: 'openai-live', model: 'gpt-realtime', voice: 'marin', configured: true },

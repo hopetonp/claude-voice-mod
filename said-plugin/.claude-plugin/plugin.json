@@ -2,5 +2,6 @@
   "name": "voicemesh-said",
   "version": "0.1.17",
   "description": "Shows VoiceMesh conversation captions as chat bubbles without starting a Claude turn",
+  "license": "MIT",
   "author": { "name": "Hopeton Palmer" }
 }

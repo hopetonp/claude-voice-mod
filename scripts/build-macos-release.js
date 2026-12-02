@@ -7,7 +7,7 @@ import { stageReleaseApp } from './stage-release-app.js'
 import { assertNodeVersion, minimumNodeVersion } from '../npm-installer/node-requirement.cjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
-const version = JSON.parse(await readFile(join(root, '.claude-plugin', 'plugin.json'), 'utf8')).version
+const version = JSON.parse(await readFile(join(root, 'controls-plugin', '.claude-plugin', 'plugin.json'), 'utf8')).version
 const name = `voicemesh-claude-macos-${process.arch}-${version}`
 const args = process.argv.slice(2)
 const zip = args.includes('--zip')

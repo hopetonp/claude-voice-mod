@@ -5,7 +5,7 @@ const installedPattern = /^\d+\.\d+\.\d+(?:-[\w.-]+)?$/
 
 export async function installedVersion() {
   // Source checkouts carry the manifest; packaged app/ sits beside release.json.
-  for (const path of ['../.claude-plugin/plugin.json', '../../release.json']) {
+  for (const path of ['../controls-plugin/.claude-plugin/plugin.json', '../../release.json']) {
     try {
       const { version } = JSON.parse(await readFile(new URL(path, import.meta.url), 'utf8'))
       if (installedPattern.test(version)) return version

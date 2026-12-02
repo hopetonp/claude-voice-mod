@@ -25,7 +25,7 @@ test('the voice strip shows the live line on its left while the user talks', asy
     http: { fetch: async url => ({ ok: true, text: JSON.stringify(new URL(url).pathname === '/api/state' ? state : { task: null }) }) },
   }
   try {
-    const { register } = await import('../hooks/register.js?live-line-render')
+    const { register } = await import('../controls-plugin/hooks/register.js?live-line-render')
     const handlers = new Map()
     register((name, options, handler) => handlers.set(`${name}:${options?.component ?? ''}`, handler ?? options))
     await handlers.get('session.start:')($, {}, async () => {})
@@ -60,7 +60,7 @@ async function strip(tag, initial) {
     http: { fetch: async url => ({ ok: true, text: JSON.stringify(new URL(url).pathname === '/api/state' ? state : { task: state.task ?? null }) }) },
   }
   Date.now = () => now
-  const { register } = await import(`../hooks/register.js?${tag}`)
+  const { register } = await import(`../controls-plugin/hooks/register.js?${tag}`)
   const handlers = new Map()
   register((name, options, handler) => handlers.set(`${name}:${options?.component ?? ''}`, handler ?? options))
   await handlers.get('session.start:')($, {}, async () => {})
@@ -117,7 +117,7 @@ test('the voice button, seat, and client keep the row at 1 row', async () => {
   assert.deepEqual([button?.width, button?.height], [28, 28])
   assert.match(button.source, /width="28" height="28" viewBox="0 0 34 34"/)
   assert.deepEqual([target?.width, target?.height], [4, 1])
-  const { default: VoiceToggle } = await import('../hooks/voice-toggle-client.js')
+  const { default: VoiceToggle } = await import('../controls-plugin/hooks/voice-toggle-client.js')
   const client = VoiceToggle({}, { onPointer() {}, elements: { Box: element('Box') } })
   assert.deepEqual([client.width, client.height], [4, 1])
 })
@@ -169,7 +169,7 @@ test('the gray orb stays visible while voice is off and connecting', async () =>
 test('the Voice row follows Claude’s display locale', async () => {
   const realNow = Date.now
   try {
-    const { voiceText } = await import('../hooks/voice-status-i18n.js')
+    const { voiceText } = await import('../controls-plugin/hooks/voice-status-i18n.js')
     const ui = await strip('voice-row-locale', { phase: 'connecting', locale: 'en-US' })
     assert.ok(find(await ui.render(), node => node.type === 'Text' && node.children?.[0] === 'Connecting…'))
     const redraws = ui.invalidated()
@@ -294,7 +294,7 @@ test('a claimed voice request does not say Claude is working before a turn start
 })
 
 test('if the voice row fails to draw, the start button remains and the Mod stores the error', async () => {
-  const { register } = await import('../hooks/register.js?draw-error')
+  const { register } = await import('../controls-plugin/hooks/register.js?draw-error')
   const handlers = new Map()
   register((name, options, handler) => handlers.set(`${name}:${options?.component ?? ''}`, handler ?? options))
   const stored = new Map()

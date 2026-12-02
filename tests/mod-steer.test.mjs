@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 test('a spoken interruption cancels the running voice turn', async () => {
-  const { register } = await import('../hooks/register.js?steer')
+  const { register } = await import('../controls-plugin/hooks/register.js?steer')
   const handlers = new Map()
   register((name, options, handler) => handlers.set(name, handler ?? options))
   let steer = null
@@ -39,7 +39,7 @@ test('a spoken interruption cancels the running voice turn', async () => {
 })
 
 test('a spoken note reaches the running turn after its next tool call, without cancelling it', async () => {
-  const { register } = await import('../hooks/register.js?note')
+  const { register } = await import('../controls-plugin/hooks/register.js?note')
   const handlers = new Map()
   register((name, options, handler) => handlers.set(name, handler ?? options))
   let steer = null
@@ -87,7 +87,7 @@ test('a spoken note reaches the running turn after its next tool call, without c
 
 
 test('a spoken stop is polled while a history command waits, and a manual stop admits the next task', async () => {
-  const { register } = await import('../hooks/register.js?blocked-history-stop')
+  const { register } = await import('../controls-plugin/hooks/register.js?blocked-history-stop')
   const handlers = new Map()
   register((name, options, handler) => handlers.set(name, handler ?? options))
   let task = { id: 'voice-task', text: 'Fix the bubbles', mode: 'submit', status: 'running', turnId: 'turn-one' }
@@ -146,7 +146,7 @@ test('a spoken stop is polled while a history command waits, and a manual stop a
 
 
 test('an explicit submission drop waits for a fresh voice-button gesture before retrying', async () => {
-  const { register } = await import('../hooks/register.js?stop-input-refusal')
+  const { register } = await import('../controls-plugin/hooks/register.js?stop-input-refusal')
   const handlers = new Map()
   register((name, options, handler) => handlers.set(name, handler ?? options))
   let clock

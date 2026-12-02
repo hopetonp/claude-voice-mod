@@ -4,7 +4,7 @@ import { mkdtemp, rm, writeFile, readFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createVoiceDisplaySettings } from '../host/voice-display-settings.js'
-import { liveMessageHeight } from '../hooks/live-message.js'
+import { liveMessageHeight } from '../controls-plugin/hooks/live-message.js'
 
 test('multi-line voice settings default to on with eight lines independently of chat bubbles', async () => {
   const root = await mkdtemp(join(tmpdir(), 'voice-display-'))

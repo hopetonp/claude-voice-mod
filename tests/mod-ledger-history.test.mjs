@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 test('voice history waits for the user row before starting the reply row', async () => {
-  const { register } = await import('../hooks/register.js?ordered-voice-writes')
+  const { register } = await import('../controls-plugin/hooks/register.js?ordered-voice-writes')
   const handlers = new Map()
   register((name, options, handler) => handlers.set(name, handler ?? options))
   const started = []
@@ -62,7 +62,7 @@ test('voice history waits for the user row before starting the reply row', async
 })
 
 test('a completed voice exchange releases a prior unanswered caption and both appear in history', async () => {
-  const { register } = await import('../hooks/register.js?voice-after-unanswered')
+  const { register } = await import('../controls-plugin/hooks/register.js?voice-after-unanswered')
   const handlers = new Map()
   register((name, options, handler) => handlers.set(name, handler ?? options))
   const visible = []
@@ -106,7 +106,7 @@ test('a completed voice exchange releases a prior unanswered caption and both ap
 })
 
 test('voice-only turns pass an older coding route and appear before standby', async () => {
-  const { register } = await import('../hooks/register.js?voice-after-coding')
+  const { register } = await import('../controls-plugin/hooks/register.js?voice-after-coding')
   const handlers = new Map()
   register((name, options, handler) => handlers.set(name, handler ?? options))
   const visible = []
@@ -153,7 +153,7 @@ test('voice-only turns pass an older coding route and appear before standby', as
 })
 
 test('the Mod keeps consecutive ledger turns distinct and omits delegated prompts', async () => {
-  const { register } = await import('../hooks/register.js?ledger-history-test')
+  const { register } = await import('../controls-plugin/hooks/register.js?ledger-history-test')
   const handlers = new Map()
   register((name, options, handler) => handlers.set(name, handler ?? options))
   const visible = []
@@ -201,7 +201,7 @@ test('the Mod keeps consecutive ledger turns distinct and omits delegated prompt
     assert.deepEqual(visible, ['You: Hello', 'Voice: Hi there', 'You: Thanks'])
     assert(!saved.at(-1).some(item => item.line.includes('README')))
 
-    const { register: reloaded } = await import('../hooks/register.js?ledger-history-reload')
+    const { register: reloaded } = await import('../controls-plugin/hooks/register.js?ledger-history-reload')
     const recovered = new Map()
     reloaded((name, options, handler) => recovered.set(name, handler ?? options))
     await recovered.get('session.start')($, {}, async () => {})
@@ -238,7 +238,7 @@ test('a Mod reload in the middle of an utterance shows the whole utterance once 
     } },
   }
   const start = async (tag) => {
-    const { register } = await import(`../hooks/register.js?mid-utterance-${tag}`)
+    const { register } = await import(`../controls-plugin/hooks/register.js?mid-utterance-${tag}`)
     const handlers = new Map()
     register((name, options, handler) => handlers.set(name, handler ?? options))
     await handlers.get('session.start')($, {}, async () => {})
@@ -295,7 +295,7 @@ test('a reload does not repost captions whose saved entries were evicted', async
     } },
   }
   try {
-    const { register } = await import('../hooks/register.js?evicted-reload')
+    const { register } = await import('../controls-plugin/hooks/register.js?evicted-reload')
     const handlers = new Map()
     register((name, options, handler) => handlers.set(name, handler ?? options))
     await handlers.get('session.start')($, {}, async () => {})
@@ -328,7 +328,7 @@ test('the saved history keeps one entry per caption', async () => {
     } },
   }
   try {
-    const { register } = await import('../hooks/register.js?one-entry')
+    const { register } = await import('../controls-plugin/hooks/register.js?one-entry')
     const handlers = new Map()
     register((name, options, handler) => handlers.set(name, handler ?? options))
     await handlers.get('session.start')($, {}, async () => {})
@@ -386,7 +386,7 @@ test('finished conversation captions become /voice-said bubble rows without a mo
     } },
   }
   try {
-    const { register } = await import('../hooks/register.js?said-bubbles')
+    const { register } = await import('../controls-plugin/hooks/register.js?said-bubbles')
     register((name, options, handler) => handlers.set(name, handler ?? options))
     await handlers.get('session.start')($, {}, async () => {})
     rows = [
@@ -435,7 +435,7 @@ test('a caption the host marks final shows on the next tick', async () => {
     } },
   }
   try {
-    const { register } = await import('../hooks/register.js?final-phase')
+    const { register } = await import('../controls-plugin/hooks/register.js?final-phase')
     const handlers = new Map()
     register((name, options, handler) => handlers.set(name, handler ?? options))
     await handlers.get('session.start')($, {}, async () => {})
@@ -448,7 +448,7 @@ test('a caption the host marks final shows on the next tick', async () => {
 
 
 test('a ledger caption that grows after its bubble was written posts only the new words, once', async () => {
-  const { register } = await import('../hooks/register.js?ledger-continuation')
+  const { register } = await import('../controls-plugin/hooks/register.js?ledger-continuation')
   const handlers = new Map()
   register((name, options, handler) => handlers.set(name, handler ?? options))
   const visible = []
@@ -510,7 +510,7 @@ test('a ledger caption that grows after its bubble was written posts only the ne
 })
 
 test("a last word transcribed late joins the user's bubble ahead of the voice's reply", async () => {
-  const { register } = await import('../hooks/register.js?ledger-late-tail')
+  const { register } = await import('../controls-plugin/hooks/register.js?ledger-late-tail')
   const handlers = new Map()
   register((name, options, handler) => handlers.set(name, handler ?? options))
   const visible = []
@@ -563,7 +563,7 @@ test("a last word transcribed late joins the user's bubble ahead of the voice's 
 
 
 for (const failure of ['throw', 'drop']) test(`a caption ${failure} stays queued and retries as a bubble without a plugin log`, async () => {
-  const { register } = await import(`../hooks/register.js?caption-retry=${failure}`)
+  const { register } = await import(`../controls-plugin/hooks/register.js?caption-retry=${failure}`)
   const handlers = new Map()
   register((name, options, handler) => handlers.set(name, handler ?? options))
   let clock

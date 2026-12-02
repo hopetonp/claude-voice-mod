@@ -3,7 +3,7 @@ import test from 'node:test'
 
 // Desktop does not redraw an existing request row. The voice's reply must be ready when Claude first draws it.
 async function handOff({ name, rows: initialRows, delayTask = false, phase = 'listening', noRoute = false }) {
-  const { register } = await import(`../hooks/register.js?${name}`)
+  const { register } = await import(`../controls-plugin/hooks/register.js?${name}`)
   const handlers = new Map()
   register((event, options, handler) => handlers.set(`${event}${options?.component ? `:${options.component}` : ''}`, handler ?? options))
   const events = []

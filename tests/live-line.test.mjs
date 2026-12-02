@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { liveLine } from '../hooks/live-line.js'
+import { liveLine } from '../controls-plugin/hooks/live-line.js'
 
 const base = { transcript: '', lastReply: '', userChangedAt: 0, replyChangedAt: 0, phase: 'listening' }
 
@@ -28,7 +28,7 @@ test('clears a while after the last words, and whenever voice is not live', () =
 })
 
 test('a long line keeps its newest words, cut at a word, behind an ellipsis', async () => {
-  const { tail } = await import('../hooks/live-line.js')
+  const { tail } = await import('../controls-plugin/hooks/live-line.js')
   assert.equal(tail('short enough', 20), 'short enough')
   assert.equal(tail('one two three four five six seven', 16), '…five six seven')
   assert.ok(tail('one two three four five six seven', 16).length <= 16)

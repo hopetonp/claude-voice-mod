@@ -39,7 +39,7 @@ export async function buildWindowsRelease(options, { platform = process.platform
   for (const file of ['install.ps1', 'uninstall.ps1', 'launch-host.vbs', 'launch-host.ps1', 'host-process.ps1']) {
     await cp(join(root, 'windows', file), join(output, file))
   }
-  const version = JSON.parse(await readFile(join(root, '.claude-plugin/plugin.json'), 'utf8')).version
+  const version = JSON.parse(await readFile(join(root, 'controls-plugin/.claude-plugin/plugin.json'), 'utf8')).version
   await writeFile(join(output, 'release.json'), JSON.stringify({ version, architecture, requiredNodeVersion: minimumNodeVersion }, null, 2) + '\n')
   console.log(`Windows release staged: ${output}`)
   return output

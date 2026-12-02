@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { createCompletionOutbox } from '../hooks/completion-outbox.js'
+import { createCompletionOutbox } from '../controls-plugin/hooks/completion-outbox.js'
 
 const result = { id: 'request-one', sessionId: 'session-one', turnId: 'turn-one', status: 'complete', text: 'Done.' }
 

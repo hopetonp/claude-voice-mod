@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { VoiceHistory } from '../hooks/voice-history.js'
+import { VoiceHistory } from '../controls-plugin/hooks/voice-history.js'
 
 // What reaches the history: each final piece as flushHistory shows it.
 function shown(history, now) {
@@ -246,7 +246,7 @@ test('a hand-off after the bubble was written reports the written words, so the 
 })
 
 test('the marker carries only the words the bubble is missing', async () => {
-  const { extraWords } = await import('../hooks/voice-history.js')
+  const { extraWords } = await import('../controls-plugin/hooks/voice-history.js')
   assert.equal(extraWords('The um, there is a case where it doubles up', 'The um, there is a case where it doubles up Are you listening to me'), 'Are you listening to me')
   assert.equal(extraWords('Read the README title', 'Read the README title'), '')
   assert.equal(extraWords('Something else', 'A different request'), '')
@@ -277,7 +277,7 @@ test('the live line shows only the words not yet written as a bubble', () => {
 })
 
 test('a continuation handed to Claude marks the prompt with only its new words', async () => {
-  const { extraWords } = await import('../hooks/voice-history.js')
+  const { extraWords } = await import('../controls-plugin/hooks/voice-history.js')
   const history = new VoiceHistory()
   history.observe('user', 'u1', 'That looks good', 100)
   shown(history, 4200)

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { english, voiceText } from '../hooks/voice-status-i18n.js'
-import catalogs from '../hooks/voice-status-catalogs.js'
+import { english, voiceText } from '../controls-plugin/hooks/voice-status-i18n.js'
+import catalogs from '../controls-plugin/hooks/voice-status-catalogs.js'
 
 test('every shipped Voice status translation is current and keeps its placeholders', () => {
   assert.equal(Object.keys(catalogs).length, 34)

@@ -38,7 +38,7 @@ jobs:
       - name: Check release version
         if: github.ref_type == 'tag'
         run: |
-          version=$(node -p "require('./.claude-plugin/plugin.json').version")
+          version=$(node -p "require('./controls-plugin/.claude-plugin/plugin.json').version")
           test "$GITHUB_REF_NAME" = "v$version"
       - run: npm ci
       - run: npm run media:build
@@ -80,7 +80,7 @@ jobs:
         if: github.ref_type == 'tag'
         shell: pwsh
         run: |
-          $version = (Get-Content .claude-plugin/plugin.json | ConvertFrom-Json).version
+          $version = (Get-Content controls-plugin/.claude-plugin/plugin.json | ConvertFrom-Json).version
           if ($env:GITHUB_REF_NAME -ne "v$version") { throw "Tag does not match Mod version $version" }
       - run: npm ci
       - run: npm run media:build
@@ -91,7 +91,7 @@ jobs:
         run: |
           npm run release:windows
           if ($LASTEXITCODE -ne 0) { throw 'Windows release build failed' }
-          $version = (Get-Content .claude-plugin/plugin.json | ConvertFrom-Json).version
+          $version = (Get-Content controls-plugin/.claude-plugin/plugin.json | ConvertFrom-Json).version
           $arch = node -p 'process.arch'
           $package = "voicemesh-claude-win-$arch"
           foreach ($excluded in @('runtime', 'app\node_modules', 'app\vendor')) {
@@ -168,7 +168,7 @@ jobs:
         run: |
           version=$(node -p "require('./npm-installer/package.json').version")
           test "$RELEASE_TAG" = "v$version"
-          test "$version" = "$(node -p "require('./.claude-plugin/plugin.json').version")"
+          test "$version" = "$(node -p "require(require('node:fs').existsSync('./controls-plugin/.claude-plugin/plugin.json') ? './controls-plugin/.claude-plugin/plugin.json' : './.claude-plugin/plugin.json').version")"
           gh release view "$RELEASE_TAG" --json isDraft,assets > "$RUNNER_TEMP/npm-release.json"
           gh release download "$RELEASE_TAG" --pattern SHA256SUMS --dir "$RUNNER_TEMP/npm-checksums"
           node --input-type=module <<'JS'

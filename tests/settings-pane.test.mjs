@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { settingsPane, standbyOptions, summaries } from '../hooks/settings-pane.js'
+import { settingsPane, standbyOptions, summaries } from '../controls-plugin/hooks/settings-pane.js'
 
 const element = type => props => ({ type, ...props })
 const el = { Box: element('Box'), Text: element('Text'), Button: element('Button'), Select: element('Select'), Input: element('Input'), Svg: element('Svg') }

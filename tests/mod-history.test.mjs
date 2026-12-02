@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 test('the Mod appends ordinary voice turns as model-invisible history notices', async () => {
-  const { register } = await import('../hooks/register.js?history-test')
+  const { register } = await import('../controls-plugin/hooks/register.js?history-test')
   const handlers = new Map()
   register((name, options, handler) => handlers.set(name, handler ?? options))
   const visible = []
@@ -42,7 +42,7 @@ test('the Mod appends ordinary voice turns as model-invisible history notices', 
     assert.deepEqual(saved.at(-1).filter(row => row.line).map(row => row.line), ['You: Hello there', 'Voice: Hello back'])
     assert(saved.at(-1).filter(row => row.final).length === 2)
     assert.deepEqual(visible.map(row => row.text), ['You: Hello there', 'Voice: Hello back'])
-    const { register: reloaded } = await import('../hooks/register.js?history-reload')
+    const { register: reloaded } = await import('../controls-plugin/hooks/register.js?history-reload')
     const recovered = new Map()
     reloaded((name, options, handler) => recovered.set(name, handler ?? options))
     state = { ...state, phase: 'standby' }

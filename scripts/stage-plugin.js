@@ -7,9 +7,8 @@ const output = join(root, '.plugin-build')
 const plugin = join(output, 'plugins', 'voicemesh-controls')
 
 await rm(output, { recursive: true, force: true })
-await mkdir(join(plugin, '.claude-plugin'), { recursive: true })
-await cp(join(root, '.claude-plugin', 'plugin.json'), join(plugin, '.claude-plugin', 'plugin.json'))
-await cp(join(root, 'hooks'), join(plugin, 'hooks'), { recursive: true })
+await mkdir(join(output, 'plugins'), { recursive: true })
+await cp(join(root, 'controls-plugin'), plugin, { recursive: true })
 // The companion answers /voice-said for the voice Mod, whose own command runs skip its own hooks.
 await cp(join(root, 'said-plugin'), join(output, 'plugins', 'voicemesh-said'), { recursive: true })
 await mkdir(join(output, '.claude-plugin'), { recursive: true })

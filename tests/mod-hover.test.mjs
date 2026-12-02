@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 test('one tooltip dismisses on click and never retargets from Resume to another control', async () => {
-  const { register } = await import('../hooks/register.js?live-hover')
+  const { register } = await import('../controls-plugin/hooks/register.js?live-hover')
   const handlers = new Map()
   register((name, options, handler) => handlers.set(name, handler ?? options))
   let poll, renders = 0, stateReads = 0, taskReads = 0

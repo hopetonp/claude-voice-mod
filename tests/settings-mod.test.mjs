@@ -12,7 +12,7 @@ const find = (tree, key) => tree == null || typeof tree !== 'object' ? null
 const settle = async () => { for (let i = 0; i < 5; i++) await new Promise(setImmediate) }
 
 test('the settings icon opens the pane in terminal and the HTML dialog in Desktop', async () => {
-  const { register } = await import('../hooks/register.js?settings-pane')
+  const { register } = await import('../controls-plugin/hooks/register.js?settings-pane')
   const handlers = new Map()
   register((name, options, handler) => handlers.set(`${name}:${options?.component ?? ''}`, handler ?? options))
   const opened = []
@@ -66,7 +66,7 @@ test('the settings icon opens the pane in terminal and the HTML dialog in Deskto
 
 // A fresh Mod with a fake host whose catalog, settings saves and audio playback can be held open by hand.
 async function startMod(name, { holdCatalog = false, holdSave = false, play = async () => {} } = {}) {
-  const { register } = await import(`../hooks/register.js?${name}`)
+  const { register } = await import(`../controls-plugin/hooks/register.js?${name}`)
   const handlers = new Map()
   register((event, options, handler) => handlers.set(`${event}:${options?.component ?? ''}`, handler ?? options))
   const posted = []
@@ -189,7 +189,7 @@ test('a typed key survives a redraw until it is saved', async () => {
 })
 
 test('chat bubbles start off; switching them on and off saves to the file the bubble plugin reads', async () => {
-  const { register } = await import('../hooks/register.js?settings-chat-bubbles')
+  const { register } = await import('../controls-plugin/hooks/register.js?settings-chat-bubbles')
   const handlers = new Map()
   register((name, options, handler) => handlers.set(`${name}:${options?.component ?? ''}`, handler ?? options))
   const files = new Map([['/home/test/.claude/voicemesh-controls/connection.json', JSON.stringify({ url: 'http://127.0.0.1:1234', token: 't' })]])

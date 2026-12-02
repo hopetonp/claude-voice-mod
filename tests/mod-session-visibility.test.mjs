@@ -12,7 +12,7 @@ test('voice controls load in every session while a busy bridge keeps history pen
   const instances = []
   try {
     for (const id of ['owner', 'other']) {
-      const { register } = await import(`../hooks/register.js?visibility-${id}`)
+      const { register } = await import(`../controls-plugin/hooks/register.js?visibility-${id}`)
       const handlers = new Map()
       register((event, options, handler) => handlers.set(`${event}:${options?.component ?? ''}`, handler ?? options))
       let release, releaseStorage, timer, nextCalled = false, timers = 0

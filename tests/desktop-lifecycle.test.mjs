@@ -40,7 +40,7 @@ test('desktop shutdown requires consecutive absences and runs only once', async 
 
 
 test('desktop session attach restarts macOS and both Windows package layouts', async () => {
-  const { register } = await import('../hooks/register.js')
+  const { register } = await import('../controls-plugin/hooks/register.js')
   for (const layout of ['mac', 'windows-mod', 'windows-full']) {
     const events = new Map()
     const spawned = []

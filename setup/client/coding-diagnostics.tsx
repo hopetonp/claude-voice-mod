@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { codingDiagnostics, type CodingDiagnostics as Diagnostics } from './claude-backend.ts'
-import { voiceText } from '../../hooks/voice-status-i18n.js'
+import { voiceText } from '../../controls-plugin/hooks/voice-status-i18n.js'
 
 /**
  * One button for the one symptom people see. Opening the tab checks (which already recovers a request

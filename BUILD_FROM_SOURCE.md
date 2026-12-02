@@ -29,7 +29,7 @@ Run on the target Mac. The build uses the architecture of the Node process and c
 
 ```sh
 npm run release:macos
-package_dir="release/voicemesh-claude-macos-$(node -p 'process.arch')-$(node -p "require('./.claude-plugin/plugin.json').version")"
+package_dir="release/voicemesh-claude-macos-$(node -p 'process.arch')-$(node -p "require('./controls-plugin/.claude-plugin/plugin.json').version")"
 sh "$package_dir/install.sh"
 ```
 

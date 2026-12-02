@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
 const lock = JSON.parse(readFileSync(new URL('../package-lock.json', import.meta.url), 'utf8'))
-const mod = JSON.parse(readFileSync(new URL('../.claude-plugin/plugin.json', import.meta.url), 'utf8'))
+const mod = JSON.parse(readFileSync(new URL('../controls-plugin/.claude-plugin/plugin.json', import.meta.url), 'utf8'))
 
 export default defineConfig({
   root: fileURLToPath(new URL('.', import.meta.url)),

@@ -1127,16 +1127,25 @@ export function register(on) {
       const text = result.answer?.slice(0, 1000).trim()
       if (text && voiceTask?.id === taskId && sessionId === taskSessionId) {
         history.stopWaiting()
-        await postBridge($, '/api/claude/milestone', { id: taskId, sessionId: taskSessionId,
-          turnId: e.turnId, step: e.index, text }).catch(() => {})
+        // Older hosts enforce this preference on receipt. Current hosts tell us
+        // when to skip the request entirely, so outcome-only text stays in Claude.
+        if (media.progressMilestones !== false) {
+          await postBridge($, '/api/claude/milestone', { id: taskId, sessionId: taskSessionId,
+            turnId: e.turnId, step: e.index, text }).catch(() => {})
+        }
       }
     }
     return result
   })
 
   on('tool.call', async ($, e, next) => {
+    const task = voiceTask
+    // Some Desktop builds omit turnId here. A reloaded Mod may only know
+    // the current voice turn from the host's recovered task.
+    const turnId = e.turnId ?? claudeTurn ?? task?.turnId
     const result = await next(e)
-    return e.agentId === undefined ? deliverNotes($, result) : result
+    return turnId && e.agentId === undefined && voiceTask === task && task?.turnId === turnId
+      ? deliverNotes($, result) : result
   })
 
   on('turn.complete', async ($, e, next) => {

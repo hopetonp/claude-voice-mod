@@ -798,6 +798,7 @@ const server = createServer(async (request, response) => {
         voiceConfigured: availableConnections().length > 0,
         mediaStartupTimedOut: Date.now() - hostListeningSince >= 15000,
         classifierEnabled: providerStore.classifier?.().enabled === true,
+        progressMilestones: providerStore.get(providerStore.selectedProvider()).progressMode === 'milestones',
         captionRevision: selected ? transcriptLedger.revision(selected) : 0, sequence,
         selectedSession: selected, waitingResults: sessions.waiting(resultLedger.owedSessions())
           .map(result => ({ ...result, finishedAt: finishedAway.get(result.sessionId)?.at ?? 0,

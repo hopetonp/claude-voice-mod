@@ -212,13 +212,15 @@ test('a voice-owned tool step forwards chunks and reports only its visible miles
   const handlers = new Map()
   register((name, options, handler) => handlers.set(name, handler ?? options))
   const posts = []
+  let progressMilestones = true
+  let tick
   const $ = {
     env: { get: async () => '/tmp' },
     fs: { read: async () => JSON.stringify({ url: 'http://127.0.0.1:1234', token: 'test-token' }) },
     session: { id: async () => 'claude-session', cwd: async () => '/p/project' },
     command: { register: async () => {} },
     store: { get: async () => [], set: async () => {} },
-    clock: { every() {} },
+    clock: { every(_ms, callback) { tick = callback } },
     ui: { invalidate() {}, log: async () => {} },
     http: { fetch: async (url, options = {}) => {
       const path = new URL(url).pathname
@@ -227,7 +229,7 @@ test('a voice-owned tool step forwards chunks and reports only its visible miles
         return { ok: true, text: '{}' }
       }
       return { ok: true, text: JSON.stringify(path === '/api/state'
-        ? { phase: 'listening', mediaConnected: true }
+        ? { phase: 'listening', mediaConnected: true, progressMilestones }
         : { task: { id: 'voice-one', text: 'Read the README', mode: 'submit', status: 'running', turnId: 'turn-one' } }) }
     } },
   }
@@ -261,6 +263,12 @@ test('a voice-owned tool step forwards chunks and reports only its visible miles
   for await (const _ of handlers.get('turn.step')($,
     { turnId: 'unrelated-turn', index: 4 }, () => step())) { /* forwarded */ }
   assert.equal(posts.filter(row => row.path === '/api/claude/milestone').length, 1)
+  progressMilestones = false
+  tick()
+  await new Promise(setImmediate)
+  for await (const _ of handlers.get('turn.step')($,
+    { turnId: 'turn-one', index: 5 }, () => step())) { /* forwarded */ }
+  assert.equal(posts.filter(row => row.path === '/api/claude/milestone').length, 1, 'outcome-only progress stays in Claude')
 })
 
 async function orphanHarness(tag) {

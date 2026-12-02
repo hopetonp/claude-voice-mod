@@ -76,6 +76,10 @@ test('a spoken note reaches the running turn after its next tool call, without c
   clock(); await new Promise(setImmediate)
   const subagent = await toolCall($, { tool: 'Read', agentId: 'sub' }, async () => ({ result: 'file' }))
   assert.equal(subagent.context, undefined, 'a subagent does not take the note')
+  const otherTurn = await toolCall($, { tool: 'Read', turnId: 'unrelated-turn' }, async () => ({ result: 'file' }))
+  assert.equal(otherTurn.context, undefined, 'a different turn does not take the note')
+  const denied = { deny: 'Permission denied' }
+  assert.equal(await toolCall($, { tool: 'Read', turnId: 'turn-one' }, async () => denied), denied)
   const result = await toolCall($, { tool: 'Read' }, async () => ({ result: 'file' }))
   assert.deepEqual(result.context, ['[voice] also check the spacing'])
   assert.deepEqual(delivered, [['note-one']])

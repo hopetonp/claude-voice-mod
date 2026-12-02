@@ -958,13 +958,14 @@ function voiceStrip($, e, original) {
   })
 }
 
-// Drawing errors, with the session's folder, in a file to read after a failure.
+// Keep the latest drawing failure in the Mod's own store, even if the host is offline.
 async function recordDrawError($, error) {
   try {
-    const file = `${await $.env.get('HOME') ?? await $.env.get('USERPROFILE')}/.claude/voicemesh-controls/draw-errors.log`
-    const previous = await $.fs.read(file).catch(() => '')
-    const line = `${new Date().toISOString()} ${await $.session.cwd().catch(() => '?')} ${error?.stack ?? error}`
-    await $.fs.write(file, (previous + line + '\n').slice(-20000))
+    await $.store.set('voice-draw-error', {
+      at: Date.now(),
+      cwd: await $.session.cwd().catch(() => '?'),
+      detail: String(error?.stack ?? error).slice(0, 20000),
+    })
   } catch {}
 }
 

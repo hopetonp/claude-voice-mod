@@ -293,18 +293,17 @@ test('a claimed voice request does not say Claude is working before a turn start
   assert.ok(find(tree, node => node.type === 'Svg' && node.alt === 'Voice on standby'))
 })
 
-test('if the voice row fails to draw, a minimal row with the start button is drawn and the error is written', async () => {
+test('if the voice row fails to draw, the start button remains and the Mod stores the error', async () => {
   const { register } = await import('../hooks/register.js?draw-error')
   const handlers = new Map()
   register((name, options, handler) => handlers.set(`${name}:${options?.component ?? ''}`, handler ?? options))
-  const files = new Map()
+  const stored = new Map()
   const $ = {
     env: { get: async () => '/home/test' },
-    fs: { read: async path => { if (files.has(path)) return files.get(path); if (path.endsWith('connection.json')) return JSON.stringify({ url: 'http://127.0.0.1:1234', token: 't' }); throw new Error('missing') },
-      write: async (path, text) => { files.set(path, text) } },
+    fs: { read: async path => { if (path.endsWith('connection.json')) return JSON.stringify({ url: 'http://127.0.0.1:1234', token: 't' }); throw new Error('missing') } },
     session: { id: async () => 'claude-session', cwd: async () => '/p/deepseek-harness' },
     command: { register: async () => {} },
-    store: { get: async () => [], set: async () => {} },
+    store: { get: async key => stored.get(key), set: async (key, value) => { stored.set(key, value) } },
     clock: { every() {} },
     config: { list: async () => [] },
     ui: { invalidate() {}, log() {}, toast() {},
@@ -316,6 +315,7 @@ test('if the voice row fails to draw, a minimal row with the start button is dra
   const tree = await handlers.get('ui.render:AbovePrompt')($, { component: 'AbovePrompt', surface: 'desktop' }, async () => null)
   assert.ok(find(tree, node => node.type === 'Client' && node.key === 'voice-toggle'), 'the start button is still there')
   await new Promise(setImmediate)
-  const log = files.get('/home/test/.claude/voicemesh-controls/draw-errors.log') ?? ''
-  assert.match(log, /\/p\/deepseek-harness .*Svg exploded/)
+  const diagnostic = stored.get('voice-draw-error')
+  assert.equal(diagnostic.cwd, '/p/deepseek-harness')
+  assert.match(diagnostic.detail, /Svg exploded/)
 })

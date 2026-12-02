@@ -10,8 +10,8 @@ export default defineConfig({
   base: '/setup/',
   esbuild: { jsx: 'automatic' },
   define: {
-    __VOICEMESH_COMPOSER_VERSION__: JSON.stringify(lock.packages['node_modules/@voicemesh/composer'].version),
-    __VOICE_MOD_VERSION__: JSON.stringify(mod.version),
+    'import.meta.env.VITE_COMPOSER_VERSION': JSON.stringify(lock.packages['node_modules/@voicemesh/composer'].version),
+    'import.meta.env.VITE_VOICE_MOD_VERSION': JSON.stringify(mod.version),
   },
   build: { outDir: fileURLToPath(new URL('../dist-setup', import.meta.url)), emptyOutDir: true },
 })

@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import type {} from '../environment.d.ts'
 import { createTranslator, VoiceSettingsEditor } from '@voicemesh/settings-editor'
 import { claudeBackend, codingDiagnostics, requestUpdateCheck, installUpgrade, type UpdateCheck } from './claude-backend.ts'
 import { CodingDiagnostics } from './coding-diagnostics.tsx'
@@ -86,8 +85,8 @@ export function SettingsShell({ locale, onClose }: { locale: string; onClose?: (
               </>}
             </div></div>
             <div className="settings-footer-versions" aria-label={t('shell.installedVersions')}>
-            <div>{t('shell.composerVersion', { version: __VOICEMESH_COMPOSER_VERSION__ })}</div>
-            <div>{t('shell.voiceModVersion', { version: __VOICE_MOD_VERSION__ })} · Beta</div>
+            <div>{t('shell.composerVersion', { version: import.meta.env.VITE_COMPOSER_VERSION })}</div>
+            <div>{t('shell.voiceModVersion', { version: import.meta.env.VITE_VOICE_MOD_VERSION })} · Beta</div>
           </div></div>}
           providers={{ 'openai-live': 'GPT Live', openai: 'OpenAI Realtime', xai: 'xAI Grok', gemini: 'Gemini Live' }} />}
       </div>

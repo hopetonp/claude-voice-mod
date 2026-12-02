@@ -180,7 +180,7 @@ async function readConnection($, home) {
   if (!port || Number(port) > 65535 || typeof token !== 'string' || !token) {
     throw new Error('Invalid local voice host connection')
   }
-  return { url, token }
+  return { port: Number(port), token }
 }
 
 async function refresh($) {
@@ -193,7 +193,7 @@ async function refresh($) {
       if (!home) throw new Error('HOME is unavailable')
       connection = await readConnection($, home)
     }
-    const response = await $.http.fetch(`${connection.url}/api/state?sessionId=${encodeURIComponent(sessionId ?? "")}`, {
+    const response = await $.http.fetch(`http://127.0.0.1:${connection.port}/api/state?sessionId=${encodeURIComponent(sessionId ?? "")}`, {
       redirect: 'manual',
       headers: { Authorization: `Bearer ${connection.token}` },
     })
@@ -275,7 +275,7 @@ async function selectThisSession($) {
 }
 
 async function postBridge($, path, body) {
-  const response = await $.http.fetch(`${connection.url}${path}`, {
+  const response = await $.http.fetch(`http://127.0.0.1:${connection.port}${path}`, {
     redirect: 'manual',
     method: 'POST',
     headers: { Authorization: `Bearer ${connection.token}`, 'Content-Type': 'application/json' },
@@ -311,7 +311,7 @@ async function reportCompletion($, result) {
 // request. Anything else is a note handed to Claude after its next tool call, without stopping it.
 async function pollSteer($) {
   if (!connection || !sessionId || !voiceTask?.turnId || voiceTask.steering) return
-  const response = await $.http.fetch(`${connection.url}/api/claude/steer?sessionId=${encodeURIComponent(sessionId)}`, {
+  const response = await $.http.fetch(`http://127.0.0.1:${connection.port}/api/claude/steer?sessionId=${encodeURIComponent(sessionId)}`, {
     redirect: 'manual',
     headers: { Authorization: `Bearer ${connection.token}` },
   })
@@ -350,7 +350,7 @@ async function deliverNotes($, result) {
 
 async function pollVoiceTask($) {
   if (!connection || !sessionId) return
-  const response = await $.http.fetch(`${connection.url}/api/claude/request?sessionId=${encodeURIComponent(sessionId)}&recoveryProtocol=2`, {
+  const response = await $.http.fetch(`http://127.0.0.1:${connection.port}/api/claude/request?sessionId=${encodeURIComponent(sessionId)}&recoveryProtocol=2`, {
     redirect: 'manual',
     headers: { Authorization: `Bearer ${connection.token}` },
   })
@@ -459,7 +459,7 @@ async function submitHandoff($, task) {
 async function refreshCaptions($) {
   if (!connection || !sessionId || !Number.isSafeInteger(media.captionRevision)
     || media.captionRevision === historyRevision) return
-  const response = await $.http.fetch(`${connection.url}/api/captions?sessionId=${encodeURIComponent(sessionId)}`, {
+  const response = await $.http.fetch(`http://127.0.0.1:${connection.port}/api/captions?sessionId=${encodeURIComponent(sessionId)}`, {
     redirect: 'manual',
     headers: { Authorization: `Bearer ${connection.token}` },
   })
@@ -660,7 +660,7 @@ async function sendVoiceControl($, action) {
       media = { ...media, phase: 'connecting' }
       show($, vt('status.connecting'))
     }
-    const response = await $.http.fetch(`${connection.url}/api/control`, {
+    const response = await $.http.fetch(`http://127.0.0.1:${connection.port}/api/control`, {
       redirect: 'manual',
       method: 'POST',
       headers: { Authorization: `Bearer ${connection.token}`, 'Content-Type': 'application/json' },
@@ -700,7 +700,9 @@ function redrawSettings($, changes) {
 async function settingsHost($) {
   if (connection === null) await refresh($)
   if (connection === null) throw new Error('Voice host not connected')
-  return settingsApi((url, init) => $.http.fetch(url, init), connection)
+  return settingsApi((url, init) => $.http.fetch(url, init), {
+    url: `http://127.0.0.1:${connection.port}`, token: connection.token,
+  })
 }
 
 // Only the newest catalog request may change the pane, so a slow old reply cannot overwrite it.
@@ -981,7 +983,7 @@ let packagedHostStarting = false
 async function packagedHostRunning($, home) {
   try {
     const saved = await readConnection($, home)
-    const response = await $.http.fetch(`${saved.url}/api/state`, {
+    const response = await $.http.fetch(`http://127.0.0.1:${saved.port}/api/state`, {
       redirect: 'manual',
       headers: { Authorization: `Bearer ${saved.token}` },
     })
@@ -1174,25 +1176,16 @@ export function register(on) {
     const owned = voiceTask?.admitted && voiceTask.turnId === e.turnId && e.agentId === undefined
     const taskId = owned ? voiceTask.id : null
     const taskSessionId = sessionId
-    let visibleText = ''
-    let calledTool = false
-    const stream = next(e)[Symbol.asyncIterator]()
-    while (true) {
-      const item = await stream.next()
-      if (item.done) {
-        if (owned && calledTool && visibleText.trim() && Number.isSafeInteger(e.index)) {
-          // The voice speaks this progress next; it is not its reply to the request.
-          history.stopWaiting()
-          await postBridge($, '/api/claude/milestone', { id: taskId, sessionId: taskSessionId,
-            turnId: e.turnId, step: e.index, text: visibleText.trim().slice(0, 1000) }).catch(() => {})
-        }
-        return item.value
+    const result = yield* next(e)
+    if (owned && result?.toolUses?.length && Number.isSafeInteger(e.index)) {
+      const text = result.answer?.slice(0, 1000).trim()
+      if (text && voiceTask?.id === taskId && sessionId === taskSessionId) {
+        history.stopWaiting()
+        await postBridge($, '/api/claude/milestone', { id: taskId, sessionId: taskSessionId,
+          turnId: e.turnId, step: e.index, text }).catch(() => {})
       }
-      const chunk = item.value
-      if (owned && chunk?.kind === 'text') visibleText = (visibleText + chunk.text).slice(0, 1000)
-      if (owned && chunk?.kind === 'tool') calledTool = true
-      yield chunk
     }
+    return result
   })
 
   on('tool.call', async ($, e, next) => {

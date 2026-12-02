@@ -1021,6 +1021,8 @@ const VOICE_CONTINUITY = `# VoiceMesh voice
 
 The user may be talking to you by voice through the VoiceMesh Mod. Its host runs locally; its address and token are in ~/.claude/voicemesh-controls/connection.json ({ "url", "token" }).
 
+Before using that file, verify the entire URL is exactly http://127.0.0.1:<port>, where the port is a decimal integer from 1 through 65535. If the URL has any other host, user info, path, query, or fragment, or the token is missing, treat the voice host as unavailable. Never follow redirects or print the token.
+
 If voice is on and you deliberately do something that interrupts it (restarting or killing the VoiceMesh host or its browser, reinstalling or reloading the Mod), you are responsible for turning it back on: restore it yourself straight afterwards, as it comes back from standby; do not leave the user to press start. This covers only interruptions you cause; voice the user turned off stays off. Before the disruptive step, note whether GET <url>/api/state (header Authorization: Bearer <token>) reports a phase other than offline, idle, error or needs-activation. If it did, once the host answers again (its media page connects about 3 seconds after a host start; until then /api/control answers 409), POST <url>/api/control with JSON {"action":"start"} and the same header, then confirm /api/state shows the voice listening.`
 
 let pollingStarted = false

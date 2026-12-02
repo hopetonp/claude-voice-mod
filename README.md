@@ -50,6 +50,8 @@ The bridge exchanges voice state and controls, the selected Claude session ID an
 
 For a turn started by a voice request, the `turn.step` hook forwards Claude's streamed response unchanged. When a step includes a tool call, the hook can send up to 1,000 characters of the step's visible text to the local voice host as a progress update. The hook does not add, change, or approve tool calls.
 
+A voice request routed to Claude is submitted as user text in the selected session and is subject to Claude's usual tool permissions. The Mod uses the fixed `voice-said` slash command to render finished captions, passing the speaker and transcript as arguments. That command displays text and starts no Claude turn. On Claude Desktop, the Mod can start the installed local host using the registered macOS service or the installed Windows launcher. The voice recovery instructions use the same loopback origin and direct Claude to refuse redirects and keep the bridge token out of its output.
+
 Provider keys are saved locally in Claude's user data under `.claude/voicemesh-controls/providers.json`; they are not encrypted by this Mod or stored in your Claude account. The local host listens on `127.0.0.1` and omits keys from settings responses. Audio and text are sent to the voice providers you configure. If you enable request classification, its provider also receives the spoken request and context. Uninstalling leaves your settings and keys in place unless you explicitly use the purge option.
 
 Claude Voice Mod is available under the [MIT License](LICENSE). Third-party components retain their own terms.

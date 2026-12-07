@@ -215,7 +215,8 @@ test('OpenAI Realtime delegates to Claude and marks the WebRTC result after play
   }
   const store = {
     selectedProvider: () => 'openai',
-    get: () => ({ key: 'test-key', model: 'test-model', voice: 'test-voice', responseDetail: 'concise' }),
+    get: () => ({ key: 'test-key', model: 'test-model', voice: 'test-voice', responseDetail: 'concise',
+      plainLanguageSummaries: true }),
   }
   const provider = { id: 'openai', toolResponseStartsResponse: false,
     webrtc: { connect: async () => ({ connection: {}, answer: 'test-answer', close: async () => {} }) } }
@@ -255,6 +256,7 @@ test('OpenAI Realtime delegates to Claude and marks the WebRTC result after play
   await connected.replayOwed()
   assert.ok(sentToComposer.some(event => event.type === 'conversation.item.create'
     && event.item.content?.[0]?.text?.includes('Claude Voice Mod')))
+  assert.match(sentToComposer.at(-1).response.instructions, /When speaking coding results, use simple everyday language/)
   await owner.receive({ type: 'response.created', response: { id: 'result' } })
   // WebRTC playback emits a buffer-start event, not audio deltas on the sideband.
   await owner.receive({ type: 'output_audio_buffer.started', response_id: 'result' })

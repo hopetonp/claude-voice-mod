@@ -8,6 +8,8 @@ let token = ''
 let lastCommand = 0
 let mediaReady = false
 let connection = null
+let voiceSocket = null
+let backchannelSuppressed = false
 let pipelineController = null
 let transcript = ''
 let lastReply = ''
@@ -131,8 +133,16 @@ const signaling = {
   },
   socket() {
     const socket = new WebSocket(`ws://${location.host}/voice`)
+    voiceSocket = socket
+    backchannelSuppressed = false
+    socket.addEventListener('close', () => {
+      if (voiceSocket === socket) backchannelSuppressed = false
+    })
     socket.addEventListener('message', event => {
       const message = JSON.parse(event.data)
+      if (message.type === 'voice.live-backchannel-suppressed' && voiceSocket === socket) {
+        backchannelSuppressed = message.suppressed === true
+      }
       if (message.type === 'voice.live-caption') {
         caption(message.role, message.text, message.id)
       }
@@ -148,7 +158,8 @@ const signaling = {
   refresh: () => ({ type: 'settings' }), canEnd: () => false,
 }
 const controller = createStsController(
-  () => settings, sink, 'Voice connection failed. Check provider settings.',
+  () => backchannelSuppressed ? { ...settings, speakerMuted: true } : settings,
+  sink, 'Voice connection failed. Check provider settings.',
   () => () => {}, 'Input transcription failed.', lifecycle, signaling,
 )
 

@@ -1,4 +1,5 @@
 /** Local signaling adapter around Composer's GPT Live provider and delegation. */
+import { randomUUID } from 'node:crypto'
 import { WebSocket } from 'ws'
 import { LiveDelegation } from '@voicemesh/composer'
 import { openaiLiveProvider, openaiStsProvider, xaiStsProvider, geminiStsProvider, openStsChannel } from '@voicemesh/composer/server'
@@ -6,7 +7,7 @@ import { latestLiveUserRequest } from './live-task-instruction.js'
 import { codingResultText, gptLiveInstructions } from './voice-policy.js'
 import { claudeUserName } from './claude-user.js'
 import { classifyForVoice } from './classifier.js'
-import { createLiveLoopGuard, silenceMissingTranscript } from './live-loop-guard.js'
+import { createLiveBackchannelGuard, createLiveLoopGuard, silenceMissingTranscript } from './live-loop-guard.js'
 
 export function liveClassification(store, classify = classifyForVoice) {
   if (store.classifier?.().enabled !== true) return undefined
@@ -132,11 +133,14 @@ export function attachVoice(socket, store, tasks, onLive, onCaption = async () =
   const openChannel = services.openChannel ?? openStsChannel
   const userName = services.userName ?? claudeUserName
   const loopGuard = createLiveLoopGuard()
+  const backchannelGuard = createLiveBackchannelGuard()
   const lifetime = new AbortController()
   let channel
   let rtc
   let live
   let started = false
+  let lastUserSpeechEnd = -Infinity
+  let backchannelSuppressed = false
   let browserReady = false
   let playbackBusy = false
   const quiet = quietGate()
@@ -154,6 +158,15 @@ export function attachVoice(socket, store, tasks, onLive, onCaption = async () =
   const send = value => {
     if (socket.bufferedAmount > 4 * 1024 * 1024) return socket.close(1009)
     if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(value))
+  }
+  const suppressBackchannel = suppressed => {
+    if (backchannelSuppressed === suppressed) return
+    backchannelSuppressed = suppressed
+    send({ type: 'voice.live-backchannel-suppressed', suppressed })
+  }
+  const prepareSpeech = () => {
+    backchannelGuard.reset()
+    suppressBackchannel(false)
   }
   const close = async () => {
     if (lifetime.signal.aborted) return
@@ -180,6 +193,7 @@ export function attachVoice(socket, store, tasks, onLive, onCaption = async () =
     try {
       await live.completed()
       if (milestone.current() && !playbackBusy && !tasks.owed().length) {
+        prepareSpeech()
         await live.append('session.commentary.append', null, notice ?? `Coding progress: ${milestone.text}`,
           () => milestone.current() && !playbackBusy && !lifetime.signal.aborted)
       }
@@ -210,6 +224,7 @@ export function attachVoice(socket, store, tasks, onLive, onCaption = async () =
       const context = `Claude request ${row.status}.`
       const speech = codingResultText(row)
       try {
+        prepareSpeech()
         if (!await live.append('session.thinking.append', null, context)
           || !await live.append('session.commentary.append', null, speech)) throw new Error('Result delivery was not accepted')
         resultDelivery({ turn: row.playbackId, requestId: row.id }, 'accepted')
@@ -238,10 +253,11 @@ export function attachVoice(socket, store, tasks, onLive, onCaption = async () =
         started = true
         const connection = configuredConnections(store)[0]
         if (!connection) throw new Error('GPT Live is not configured')
+        const providerSettings = store.get('openai-live')
         const settings = {
-          key: store.get('openai-live').key, model: connection.model, voice: connection.voice,
+          key: providerSettings.key, model: connection.model, voice: connection.voice,
           startupHistory: history(),
-          instructions: `${gptLiveInstructions({ ...store.get('openai-live'), userName: await userName() })}${store.classifier?.().enabled === true
+          instructions: `${gptLiveInstructions({ ...providerSettings, userName: await userName() })}${store.classifier?.().enabled === true
             ? ' For each completed new user request, Generate <|SpawnThinking|> to request client classification before deciding whether to answer, clarify, or request coding work. Wait for the client routing result. Do not treat the classification itself as a coding task. Past transcript messages saying the classifier was unavailable describe earlier requests; do not treat them as its current status. If asked whether it works now, delegate the question and use the current result.' : ''}${store.classifier?.().enabled === true && store.classifier().ignoreUnaddressedSpeech === true ? ' Do not speak or acknowledge a new utterance until classification returns. An ignore result means remain silent, discard that utterance, and continue listening; it is not a request for clarification.' : ''}`,
           commands: { timeoutMs: 10000, maxPending: 32 }, tools: [],
           connectTimeoutMs: 15000, maxQueuedBytes: 4 * 1024 * 1024, closeTimeoutMs: 5000,
@@ -264,7 +280,11 @@ export function attachVoice(socket, store, tasks, onLive, onCaption = async () =
           turnTasks(tasks, turns), { recordTranscript: async (role, text, _signal, id, phase) => {
             if (phase === 'final') await onCaption({ type: 'voice.live-caption', role, id, text, phase, at: stamp(id) }).catch(() => {})
           } },
-          turnOutcomes(silenceMissingTranscript(quietNotes((message, eligible) => channel.sendWhen(message, eligible), quiet),
+          turnOutcomes(silenceMissingTranscript(quietNotes((message, eligible) => channel.sendWhen(message, () => {
+            if (!eligible()) return false
+            if (message.type === 'session.commentary.append') prepareSpeech()
+            return true
+          }), quiet),
             policy.missingTranscript), policy, turns),
           lifetime.signal, 32768, () => send({ type: 'voice.error' }),
           policy, { waitMs: 2500, quietMs: 350 }, resultDelivery,
@@ -281,8 +301,27 @@ export function attachVoice(socket, store, tasks, onLive, onCaption = async () =
           receive: async message => {
             if (process.env.VOICE_DEBUG_EVENTS === '1') console.info('Voice receive', message.type)
             if (message.type === 'voice.live-transcript') {
+              if (message.role === 'user' && message.delta?.trim() && Number.isFinite(message.end_ms)) {
+                lastUserSpeechEnd = Math.max(lastUserSpeechEnd, message.end_ms)
+              }
               const caption = await live.transcript(message)
               if (caption) {
+                const allowListeningSounds = providerSettings.backchannelEnabled === true
+                  && Number.isFinite(message.start_ms) && message.start_ms < lastUserSpeechEnd
+                  && !tasks.states().some(task => task.status === 'running' || task.status === 'queued')
+                const suppressed = backchannelGuard.observe(message.role, message.delta, allowListeningSounds)
+                if (suppressed && !backchannelSuppressed) {
+                  suppressBackchannel(true)
+                  // Suppress the audio locally and ask GPT Live to stop the
+                  // interjection without interrupting its connection or task.
+                  const enabled = providerSettings.backchannelEnabled === true
+                  void channel?.sendWhen({ type: 'session.instructions.append', event_id: randomUUID(), delegation_id: null,
+                    content: `Stop the repeated listening sounds now and wait silently for new user speech or a backend update. ${enabled
+                      ? 'In future, give a brief listening sound only during active user speech, never while waiting for coding work.'
+                      : 'Backchanneling is disabled. Do not make listening sounds.'}`,
+                  }, () => backchannelSuppressed && !lifetime.signal.aborted).catch(() => {})
+                } else if (!suppressed) suppressBackchannel(false)
+                if (suppressed) return
                 if (loopGuard.observe(message.role, message.delta)) {
                   console.warn('GPT Live repeated output detected; stopping voice connection')
                   send({ type: 'voice.error', message: 'Repeated voice output detected. Start voice to reconnect.' })

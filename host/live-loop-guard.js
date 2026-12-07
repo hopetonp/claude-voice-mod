@@ -51,6 +51,29 @@ export function createLiveLoopGuard() {
   }
 }
 
+/** Isolate short listening loops from the guard that handles repeated full replies. */
+export function createLiveBackchannelGuard() {
+  let count = 0, partial = ''
+  const cue = /^(?:m{2,}|hm{2,})$/u
+  const reset = () => { count = 0; partial = '' }
+  return {
+    reset,
+    observe(role, delta, allowed) {
+      if (typeof delta !== 'string' || !delta) return count >= 5
+      if (allowed || (role === 'user' && delta.trim())) { reset(); return false }
+      if (role !== 'assistant') return count >= 5
+      const words = (partial + delta).normalize('NFKC').toLowerCase().split(/[^\p{L}\p{N}]+/u)
+      partial = words.pop().slice(-512)
+      for (const word of words) {
+        if (word) count = cue.test(word) ? Math.min(5, count + 1) : 0
+      }
+      // Let fresh substantive text through even if its first word is still arriving.
+      if (partial && !/^(?:m+|hm*|h)$/u.test(partial)) count = 0
+      return count >= 5
+    },
+  }
+}
+
 /** No transcript is evidence to wait, not evidence that the user asked a question. */
 export function silenceMissingTranscript(send, missingTranscript) {
   return (message, eligible) => send(message.type === 'session.commentary.append' && message.content === missingTranscript

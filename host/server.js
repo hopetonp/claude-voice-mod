@@ -333,6 +333,7 @@ const server = createServer(async (request, response) => {
       if (request.headers.authorization !== `Bearer ${token}`) return send(response, 401, { error: 'Unauthorized' })
       if (request.headers.origin && ![`http://127.0.0.1:${port}`, `http://localhost:${port}`].includes(request.headers.origin)) return send(response, 403, { error: 'Origin not allowed' })
       const body = await readJson(request)
+      if (typeof body?.backchannelEnabled === 'boolean') settingsChanging()
       send(response, 200, { providers: await providerStore.save(body), selectedProvider: providerStore.selectedProvider(),
         voiceMode: providerStore.voiceMode(), pipeline: providerStore.pipeline(), classifier: providerStore.classifier() })
       return
@@ -1090,12 +1091,16 @@ function retireSockets() {
   }
 }
 
-// A provider, mode or classifier change made while voice runs takes effect on the next connection. Settings
+// A provider, mode, classifier or backchannel change made while voice runs takes effect on the next connection. Settings
 // are saved as they change, and the voice reconnects once when settings close, not once per change, and only
 // when those values differ from what they were before the first save: opening settings to look, re-saving a
 // value, or changing one and changing it back reconnects nothing.
 const VOICE_LIVE = ['connecting', 'listening', 'speaking', 'thinking']
-const connectionSettings = () => JSON.stringify({ provider: providerStore.selectedProvider(), mode: providerStore.voiceMode(), classifier: providerStore.classifier() })
+const connectionSettings = () => {
+  const provider = providerStore.selectedProvider()
+  return JSON.stringify({ provider, mode: providerStore.voiceMode(), classifier: providerStore.classifier(),
+    backchannelEnabled: providerStore.get(provider).backchannelEnabled })
+}
 let settingsBefore = null
 function settingsChanging() {
   if (settingsBefore === null && VOICE_LIVE.includes(mediaState.phase)) settingsBefore = connectionSettings()

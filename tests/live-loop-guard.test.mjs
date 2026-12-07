@@ -3,7 +3,7 @@ import test from 'node:test'
 import { EventEmitter } from 'node:events'
 import { WebSocket } from 'ws'
 import { LiveDelegation } from '@voicemesh/composer'
-import { createLiveLoopGuard, silenceMissingTranscript } from '../host/live-loop-guard.js'
+import { createLiveBackchannelGuard, createLiveLoopGuard, silenceMissingTranscript } from '../host/live-loop-guard.js'
 import { attachVoice } from '../host/voice-server.js'
 
 const sentence = 'The coding agent finished the requested changes and verified the installation.'
@@ -47,6 +47,16 @@ test('an empty user fragment cannot reset a repeating answer', () => {
   assert.equal(guard.observe('assistant', sentence), true)
 })
 
+test('stops looping listening sounds when disallowed without discarding brief acknowledgments', () => {
+  const guard = createLiveBackchannelGuard()
+  assert.equal(guard.observe('assistant', 'Mm-hmm. I found the issue.', false), false)
+  assert.equal(guard.observe('assistant', 'Mm-hmm. Mm-hmm. Mm-hmm.', true), false)
+  assert.equal(guard.observe('assistant', 'Mm-', false), false)
+  assert.equal(guard.observe('assistant', 'hmm. Mm-hmm.', false), false)
+  assert.equal(guard.observe('assistant', 'Mm.', false), true)
+  assert.equal(guard.observe('assistant', 'The tests passed.', false), false)
+})
+
 test('repeated delegations without user speech produce only silent notes; fresh speech still dispatches', async () => {
   const sent = [], dispatched = []
   const lifetime = new AbortController()
@@ -75,11 +85,11 @@ test('repeated delegations without user speech produce only silent notes; fresh 
   } finally { await live.close() }
 })
 
-test('GPT Live loop detection closes voice transports and leaves coding work and result receipts alone', async () => {
+test('GPT Live silences backchannel loops in place and preserves the existing full-reply loop guard', async () => {
   const socket = new EventEmitter()
   socket.readyState = WebSocket.OPEN
   socket.bufferedAmount = 0
-  const sent = [], captions = []
+  const sent = [], captions = [], providerCommands = []
   socket.send = message => sent.push(JSON.parse(message))
   socket.close = () => {
     if (socket.readyState === WebSocket.CLOSED) return
@@ -96,14 +106,30 @@ test('GPT Live loop detection closes voice transports and leaves coding work and
     provider: { webrtc: { connect: async () => ({ answer: 'test-answer', connection: {}, close: async () => { peerClosed++ } }) } },
     openChannel: async (_settings, owner) => {
       inbound = owner
-      return { sendWhen: async () => true, close: async () => { channelClosed++ }, closed: new Promise(() => {}) }
+      return { sendWhen: async (message, eligible) => {
+        if (!eligible()) return false
+        providerCommands.push(message)
+        return true
+      }, close: async () => { channelClosed++ }, closed: new Promise(() => {}) }
     },
   })
   socket.emit('message', Buffer.from(JSON.stringify({ type: 'start', provider: 'openai-live', offer: 'test-offer' })))
   await new Promise(resolve => setImmediate(resolve))
   assert.ok(sent.some(message => message.type === 'ready'))
+  const fragment = (id, role, delta, start) => inbound.receive({ type: 'voice.live-transcript',
+    event_id: id, role, delta, start_ms: start, end_ms: start + 90 })
+  await fragment('filler-1', 'assistant', 'Mm-hmm. Mm-hmm. Mm-hmm.', 0)
+  await fragment('filler-2', 'assistant', ' Mm-hmm.', 100)
+  assert.equal(socket.readyState, WebSocket.OPEN)
+  assert.equal(peerClosed, 0)
+  assert.equal(channelClosed, 0)
+  assert.deepEqual(providerCommands.map(message => message.type), ['session.instructions.append'])
+  assert.deepEqual(sent.filter(message => message.type === 'voice.live-backchannel-suppressed').map(message => message.suppressed), [true])
+  await fragment('substantive', 'assistant', 'The tests passed.', 200)
+  assert.deepEqual(sent.filter(message => message.type === 'voice.live-backchannel-suppressed').map(message => message.suppressed), [true, false])
+  await fragment('user', 'user', 'What about the README?', 300)
   for (let i = 0; i < 3; i++) await inbound.receive({ type: 'voice.live-transcript', event_id: `a${i}`,
-    role: 'assistant', delta: sentence, start_ms: i * 100, end_ms: i * 100 + 90 })
+    role: 'assistant', delta: sentence, start_ms: 400 + i * 100, end_ms: 490 + i * 100 })
   await new Promise(resolve => setImmediate(resolve))
   assert.ok(sent.some(message => message.type === 'voice.error' && /Repeated voice output/.test(message.message)))
   assert.equal(peerClosed, 1)

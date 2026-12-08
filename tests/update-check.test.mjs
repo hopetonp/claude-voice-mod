@@ -23,10 +23,12 @@ test('npm latest is compared numerically with the installed version without a Cl
 })
 
 test('upgrade links target the matching platform and reject invalid versions', () => {
+  assert.equal(upgradeUrl('0.1.239', 'linux', 'x64'),
+    'https://github.com/hopetonp/claude-voice-mod/releases/download/v0.1.239/voicemesh-claude-linux-x64-0.1.239.tar.gz')
   for (const [platform, arch, name] of [['darwin', 'arm64', 'macos-arm64'], ['darwin', 'x64', 'macos-x64'], ['win32', 'x64', 'win-x64']]) {
     assert.equal(upgradeUrl('0.1.221', platform, arch), `https://github.com/hopetonp/claude-voice-mod/releases/download/v0.1.221/voicemesh-claude-${name}-0.1.221.zip`)
   }
-  assert.match(upgradeUrl('0.1.221', 'linux', 'x64'), /releases\/tag\/v0.1.221$/)
+  assert.match(upgradeUrl('0.1.221', 'linux', 'arm64'), /releases\/tag\/v0.1.221$/)
   assert.throws(() => upgradeUrl('https://evil.test'), /Invalid update version/)
 })
 

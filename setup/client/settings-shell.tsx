@@ -49,11 +49,14 @@ export function SettingsShell({ locale, onClose }: { locale: string; onClose?: (
   useEffect(() => { if (canRelease === false && section === 'troubleshooting') setSection('display') }, [canRelease, section])
   const visibleSection = section === 'troubleshooting' && canRelease !== true ? 'display' : section
   const t = createTranslator(locale)
-  return <div className={`vm-settings-shell${navigator.userAgent.includes('Macintosh') ? ' macos-window' : navigator.userAgent.includes('Windows') ? ' windows-window' : ''}`}>
+  const { userAgent } = navigator
+  const linux = userAgent.includes('Linux')
+  const frame = userAgent.includes('Macintosh') ? ' macos-window' : userAgent.includes('Windows') ? ' windows-window' : ''
+  return <div className={`vm-settings-shell${frame}`}>
     {onClose && <div className="window-chrome"><button className="window-close" type="button" aria-label={t('shell.close')} onClick={onClose}>✕</button></div>}
     <div className="settings-layout">
       <nav className="settings-sidebar" aria-label={t('shell.navigation')}>
-        <div className="settings-sidebar-label">{t('shell.title')}</div>
+        <div className="settings-sidebar-label" data-tauri-drag-region={linux && onClose ? '' : undefined}>{t('shell.title')}</div>
         {sections.filter(id => id !== 'troubleshooting' || canRelease === true).map(id => <button key={id} type="button" className={`settings-nav-item${visibleSection === id ? ' selected' : ''}`}
           aria-current={visibleSection === id ? 'page' : undefined} onClick={() => setSection(id)}>
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">

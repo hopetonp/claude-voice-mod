@@ -115,9 +115,56 @@ jobs:
           path: release/*.zip
           if-no-files-found: error
 
+  linux:
+    if: github.event_name != 'release' && inputs.publish_npm_tag == ''
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Check release version
+        if: github.ref_type == 'tag'
+        run: |
+          version=$(node -p "require('./.claude-plugin/plugin.json').version")
+          test "$GITHUB_REF_NAME" = "v$version"
+      - name: Install Tauri build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
+      - run: npm ci
+      - run: npm run media:build
+      - run: npm run settings:window:build
+      - run: npm run plugin:stage
+      - run: npm run release:linux
+      - name: Verify Linux archive
+        run: |
+          version=$(node -p "require('./.claude-plugin/plugin.json').version")
+          name="voicemesh-claude-linux-x64-$version"
+          mkdir "$RUNNER_TEMP/voicemesh-verify"
+          tar -xzf "release/$name.tar.gz" -C "$RUNNER_TEMP/voicemesh-verify"
+          package="$RUNNER_TEMP/voicemesh-verify/$name"
+          test ! -e "$package/runtime"
+          test ! -e "$package/app/node_modules"
+          test -f "$package/app/host/server.js"
+          test -f "$package/app/scripts/watch-claude.js"
+          test -f "$package/voicemesh-claude-host.service"
+          test -f "$package/plugin-marketplace/.claude-plugin/marketplace.json"
+          test -x "$package/app/settings-window/src-tauri/target/release/voicemesh-settings-window"
+          sh -n "$package/install.sh"
+          sh -n "$package/uninstall.sh"
+          node "$package/app/scripts/node-requirement.cjs"
+          node --test tests/desktop-lifecycle.test.mjs tests/npm-installer-output.test.mjs tests/update-check.test.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package-linux-x64
+          path: release/voicemesh-claude-linux-x64-*.tar.gz
+          if-no-files-found: error
+
   release:
     if: github.event_name == 'push' && github.ref_type == 'tag'
-    needs: [macos, windows]
+    needs: [macos, windows, linux]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -133,9 +180,15 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           cd release-assets
-          test "$(find . -maxdepth 1 -name '*.zip' | wc -l)" -eq 3
-          sha256sum ./*.zip > SHA256SUMS
-          gh release create "$GITHUB_REF_NAME" ./*.zip SHA256SUMS --draft --title "VoiceMesh Claude Mod $GITHUB_REF_NAME" --generate-notes
+          version="${GITHUB_REF_NAME#v}"
+          assets=(
+            "voicemesh-claude-macos-arm64-$version.zip"
+            "voicemesh-claude-macos-x64-$version.zip"
+            "voicemesh-claude-win-x64-$version.zip"
+            "voicemesh-claude-linux-x64-$version.tar.gz"
+          )
+          sha256sum "${assets[@]}" > SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" "${assets[@]}" SHA256SUMS --draft --title "VoiceMesh Claude Mod $GITHUB_REF_NAME" --generate-notes
 
   npm:
     if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.publish_npm_tag != '')
@@ -174,6 +227,7 @@ jobs:
           node --input-type=module <<'JS'
           import assert from 'node:assert/strict'
           import { readFileSync, writeFileSync } from 'node:fs'
+          import * as installer from './npm-installer/install.mjs'
           const release = JSON.parse(readFileSync(`${process.env.RUNNER_TEMP}/npm-release.json`, 'utf8'))
           assert.equal(release.isDraft, false, 'Release must be published before npm')
           const version = process.env.RELEASE_TAG.slice(1)
@@ -184,10 +238,11 @@ jobs:
               return [match[2], match[1]]
             }))
           const checksums = {}
-          for (const [platform, archive] of Object.entries({
-            'darwin-arm64': `voicemesh-claude-macos-arm64-${version}.zip`,
-            'darwin-x64': `voicemesh-claude-macos-x64-${version}.zip`,
-            'win32-x64': `voicemesh-claude-win-x64-${version}.zip`,
+          // Older tags can still be used for a manual npm channel repair.
+          for (const [platform, { archive }] of Object.entries(installer.releaseTargets?.(version) ?? {
+            'darwin-arm64': { archive: `voicemesh-claude-macos-arm64-${version}.zip` },
+            'darwin-x64': { archive: `voicemesh-claude-macos-x64-${version}.zip` },
+            'win32-x64': { archive: `voicemesh-claude-win-x64-${version}.zip` },
           })) {
             const asset = release.assets.find(asset => asset.name === archive && asset.state === 'uploaded')
             assert.ok(asset, `Missing release asset: ${archive}`)

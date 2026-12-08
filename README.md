@@ -20,7 +20,7 @@ Run the installer directly to see download progress, checksum verification, and 
 npx --yes --allow-scripts=claude-voice-mod claude-voice-mod@latest
 ```
 
-This downloads and verifies the prebuilt package for your Mac or Windows PC. With pnpm, use `pnpm dlx claude-voice-mod@latest`. Restart Claude after installation.
+This downloads and verifies the prebuilt package for macOS, Windows x64, or Ubuntu 24.04 x64. With pnpm, use `pnpm dlx claude-voice-mod@latest`. Restart Claude after installation.
 
 For a global installation, use `npm install --global --foreground-scripts --allow-scripts=claude-voice-mod claude-voice-mod@latest` so npm permits VoiceMesh's setup script and shows the installer output.
 
@@ -28,13 +28,13 @@ Newer npm versions require local approval for install scripts. The `--allow-scri
 
 If a global installation fails, run `npm uninstall --global claude-voice-mod` before trying again. This removes leftover npm launcher files that can otherwise cause an `EEXIST` error. The `npx` command above avoids creating global launchers.
 
-For an installation without npm, download a prebuilt ZIP from the [GitHub releases](https://github.com/hopetonp/claude-voice-mod/releases) page. Choose the release marked “Latest”.
+For an installation without npm, download the prebuilt archive for your platform from the release marked “Latest.” [GitHub releases](https://github.com/hopetonp/claude-voice-mod/releases)
 
 Ask an AI agent with shell access to your computer:
 
 > Read https://github.com/hopetonp/claude-voice-mod/blob/main/INSTALL_WITH_CLAUDE.md. Download the latest published ZIP, verify it, run its installer, and check both Mods and the local host.
 
-Choose `voicemesh-claude-macos-arm64-<version>.zip` for an Apple Silicon Mac (M-series), `voicemesh-claude-macos-x64-<version>.zip` for an Intel Mac, or `voicemesh-claude-win-x64-<version>.zip` for a Windows x64 PC. Install Node.js 22.19 or later before running `install.sh` on macOS or `install.ps1` on Windows. The prebuilt packages include the host and settings app, so no build tools are needed. Claude Code and Chrome are required for use. The Mod has been installed successfully on macOS arm64 and on a Windows box.
+Install Node.js 22.19 or later before running `install.sh` on macOS or Ubuntu, or `install.ps1` on Windows. The prebuilt packages include the host and settings app. Claude Code and Chrome are required. For the matching archive name and Ubuntu prerequisites, see [Install VoiceMesh](INSTALL_WITH_CLAUDE.md).
 
 To compile it yourself, see [BUILD_FROM_SOURCE.md](BUILD_FROM_SOURCE.md). GitHub's automatically generated **Source code** archives are not installable packages.
 

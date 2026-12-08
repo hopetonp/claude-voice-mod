@@ -3,7 +3,7 @@ import test from 'node:test'
 import { desktopRunning, watchDesktop } from '../host/desktop-lifecycle.js'
 
 const macMain = '/Applications/Claude.app/Contents/MacOS/Claude'
-const probe = (platform, stdout) => desktopRunning({ platform, execute: async () => ({ stdout }) })
+const probe = (platform, stdout) => desktopRunning({ platform, uid: 1000, execute: async () => ({ stdout }) })
 
 test('macOS detects the main desktop app, excluding helpers and Claude Code', async () => {
   assert.equal(await probe('darwin', `${macMain}\n`), true)
@@ -18,6 +18,12 @@ test('Windows detects Claude.exe without confusing claude CLI or a missing proce
 
 test('an unavailable process query is unknown, not desktop exit', async () => {
   assert.equal(await desktopRunning({ platform: 'win32', execute: async () => { throw new Error('fixture timeout') } }), null)
+})
+
+test('Linux detects the official desktop main process and excludes Chromium helpers and zombies', async () => {
+  const desktop = '/usr/lib/claude-desktop/claude-desktop'
+  assert.equal(await probe('linux', `S ${desktop} --enable-features=UseOzonePlatform\n`), true)
+  assert.equal(await probe('linux', `S ${desktop} --type=zygote\nZ ${desktop}\nS /usr/bin/claude\n`), false)
 })
 
 test('desktop shutdown requires consecutive absences and runs only once', async () => {

@@ -17,7 +17,7 @@ if (developmentConnections) {
 }
 
 // Packaged hosts follow the desktop app; direct `node host/server.js` remains a dev server.
-const managed = ['darwin', 'win32'].includes(process.platform)
+const managed = ['darwin', 'win32', 'linux'].includes(process.platform)
 if (managed && await desktopRunning() === false) process.exit(0)
 const { shutdown } = await import('../host/server.js')
 if (managed) watchDesktop({ onExit: shutdown })

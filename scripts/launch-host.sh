@@ -14,4 +14,9 @@ fi
 "$node_path" "$requirements/node-requirement.cjs" || exit 78
 PATH="$(dirname "$node_path"):${PATH:-/usr/bin:/bin}"
 export PATH
-exec "$node_path" --max-semi-space-size=2 "$scripts/launch-host.js" "$@"
+entrypoint=launch-host.js
+if [ "${1-}" = "--watch-desktop" ]; then
+  entrypoint=watch-claude.js
+  shift
+fi
+exec "$node_path" --max-semi-space-size=2 "$scripts/$entrypoint" "$@"

@@ -7,11 +7,12 @@ import { join } from 'node:path'
 import { spawnBackground } from '@voicemesh/composer/desktop/server'
 
 export async function startBackgroundMedia(url) {
-  const chromeForTesting = [
+  const chromeForTesting = process.platform === 'darwin' ? [
     join(homedir(), 'Applications', 'Google Chrome for Testing.app', 'Contents', 'MacOS', 'Google Chrome for Testing'),
     '/Applications/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing',
-  ].find(existsSync)
-  const browser = process.env.VOICE_MEDIA_BROWSER ?? chromeForTesting ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+  ].find(existsSync) : undefined
+  const defaultBrowser = process.platform === 'linux' ? 'google-chrome-stable' : '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+  const browser = process.env.VOICE_MEDIA_BROWSER ?? chromeForTesting ?? defaultBrowser
   const appEnd = browser.indexOf('.app/')
   const browserApp = process.platform === 'darwin' && appEnd !== -1 ? browser.slice(0, appEnd + 4) : null
   const profile = process.env.VOICE_MEDIA_PROFILE ?? join(homedir(), '.claude', 'voicemesh-controls',
@@ -42,7 +43,8 @@ export async function startBackgroundMedia(url) {
       // The media page only does audio (no canvas or WebGL), so it needs no GPU process.
       '--disable-gpu',
       // One page needs one renderer: no spare renderer kept warm, and graphics in the browser process.
-      '--renderer-process-limit=1', '--in-process-gpu',
+      '--renderer-process-limit=1',
+      ...(process.platform === 'linux' ? ['--disable-software-rasterizer'] : ['--in-process-gpu']),
       '--autoplay-policy=no-user-gesture-required',
       '--use-fake-ui-for-media-stream', `--user-data-dir=${profile}`,
       // Local-only DevTools endpoint, for inspecting the page while diagnosing it.

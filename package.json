@@ -13,6 +13,7 @@
     "release:windows": "node scripts/build-windows-release.js",
     "release:windows:mod": "node scripts/build-windows-mod-release.js",
     "release:macos": "node scripts/build-macos-release.js",
+    "release:linux": "node scripts/build-linux-release.js",
     "host": "node host/server.js",
     "host:install:macos": "node scripts/install-host-macos.js"
   },

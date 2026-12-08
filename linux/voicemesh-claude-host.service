@@ -1,0 +1,13 @@
+[Unit]
+Description=VoiceMesh host for Claude Desktop
+PartOf=graphical-session.target
+
+[Service]
+ExecStart=/bin/sh "%h/.local/share/VoiceMesh/ClaudeVoice/app/scripts/launch-host.sh" --watch-desktop
+Restart=on-failure
+RestartSec=5
+RestartPreventExitStatus=78
+KillMode=mixed
+
+[Install]
+WantedBy=graphical-session.target

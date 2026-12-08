@@ -18,6 +18,7 @@ export function upgradeUrl(version, platform = process.platform, arch = process.
   if (!stableVersion.test(version)) throw new Error('Invalid update version')
   const packageName = { 'darwin-arm64': 'macos-arm64', 'darwin-x64': 'macos-x64', 'win32-x64': 'win-x64' }[`${platform}-${arch}`]
   const release = `https://github.com/hopetonp/claude-voice-mod/releases`
+  if (platform === 'linux' && arch === 'x64') return `${release}/download/v${version}/voicemesh-claude-linux-x64-${version}.tar.gz`
   return packageName ? `${release}/download/v${version}/voicemesh-claude-${packageName}-${version}.zip` : `${release}/tag/v${version}`
 }
 

@@ -1,7 +1,9 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use std::io;
-use tauri::{Manager, PhysicalPosition, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+#[cfg(not(target_os = "linux"))]
+use tauri::{Manager, PhysicalPosition, WebviewWindow};
+use tauri::{WebviewUrl, WebviewWindowBuilder};
 
 fn close_when_host_exits(app: tauri::AppHandle) {
     std::thread::spawn(move || {
@@ -152,7 +154,8 @@ mod tests {
     }
 }
 
-// Fallback when Claude has no visible window, and for non-macOS hosts.
+// Position Windows Settings, or fall back to the cursor's monitor on macOS.
+#[cfg(not(target_os = "linux"))]
 fn place_over_invoking_screen(window: &WebviewWindow) {
     #[cfg(target_os = "macos")]
     if place_over_claude(window) {
@@ -210,7 +213,15 @@ fn main() {
                 .inner_size(760.0, 580.0)
                 .resizable(false)
                 .minimizable(false)
-                .maximizable(false)
+                .maximizable(false);
+            #[cfg(target_os = "linux")]
+            let builder = builder
+                .decorations(false)
+                .transparent(true)
+                .visible(true)
+                .focused(true);
+            #[cfg(not(target_os = "linux"))]
+            let builder = builder
                 .always_on_top(true)
                 // Position first so the native window appears in the right place.
                 .visible(false)
@@ -223,12 +234,15 @@ fn main() {
                 .transparent(true);
             #[cfg(target_os = "windows")]
             let builder = builder.decorations(false);
-            let window = builder.build()?;
+            let _window = builder.build()?;
             #[cfg(target_os = "macos")]
-            round_native_mac_window(&window);
-            place_over_invoking_screen(&window);
-            window.show()?;
-            window.set_focus()?;
+            round_native_mac_window(&_window);
+            #[cfg(not(target_os = "linux"))]
+            {
+                place_over_invoking_screen(&_window);
+                _window.show()?;
+                _window.set_focus()?;
+            }
             println!("settings-ready");
             close_when_host_exits(app.handle().clone());
             Ok(())

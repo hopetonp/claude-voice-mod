@@ -986,6 +986,7 @@ const server = createServer(async (request, response) => {
       if (milestoneSteps.has(step) || milestoneSteps.size >= 256) return send(response, 200, { accepted: false })
       milestoneSteps.add(step)
       const current = () => taskOf(sessionId)?.id === id && taskOf(sessionId).status === 'running' && sessions.selected() === sessionId
+        && providerStore.get(providerStore.selectedProvider()).progressMode === 'milestones'
       const accepted = await activeLive?.milestone?.(text.trim(), current) === true
       if (!accepted) milestoneSteps.delete(step)
       send(response, 200, { accepted })

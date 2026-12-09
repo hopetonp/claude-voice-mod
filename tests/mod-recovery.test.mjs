@@ -232,6 +232,7 @@ test('a voice-owned tool step forwards chunks and reports only its visible miles
     } },
   }
   await handlers.get('session.start')($, {}, async () => {})
+  await new Promise(setImmediate)
   async function* step() {
     yield { kind: 'thinking', text: 'private reasoning' }
     yield { kind: 'text', text: 'I will read ' }

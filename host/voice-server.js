@@ -4,7 +4,7 @@ import { WebSocket } from 'ws'
 import { LiveDelegation } from '@voicemesh/composer'
 import { openaiLiveProvider, openaiStsProvider, xaiStsProvider, geminiStsProvider, openStsChannel } from '@voicemesh/composer/server'
 import { latestLiveUserRequest } from './live-task-instruction.js'
-import { codingResultText, gptLiveInstructions } from './voice-policy.js'
+import { codingProgressInstruction, codingResultText, gptLiveInstructions } from './voice-policy.js'
 import { claudeUserName } from './claude-user.js'
 import { classifyForVoice } from './classifier.js'
 import { createLiveBackchannelGuard, createLiveLoopGuard, silenceMissingTranscript } from './live-loop-guard.js'
@@ -267,7 +267,7 @@ export function attachVoice(socket, store, tasks, onLive, onCaption = async () =
         const policy = {
           request: latestLiveUserRequest,
           missingTranscript: 'Please repeat your question.',
-          accepted: 'The coding request was admitted.',
+          accepted: `The coding request was admitted. ${codingProgressInstruction(providerSettings.progressMode)}`,
           rejected: 'Claude could not accept that request.',
           classification: liveClassification(store),
           result: state => ({

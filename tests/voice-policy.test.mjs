@@ -52,7 +52,7 @@ test('stopped work is acknowledged in the user language without treating it as a
 test('GPT Live disables listening sounds by default and allows them only during active speech when enabled', () => {
   const policy = options => gptLiveInstructions(options).split('\n').find(line => line.startsWith('Backchannel policy:'))
   assert.equal(policy(), policy({ backchannelEnabled: false }))
-  assert.match(policy(), /Backchanneling is entirely disallowed.*pauses, silence.*new backend update/)
+  assert.match(policy(), /Backchanneling is entirely disallowed.*pauses, silence.*Follow the coding progress policy/)
   assert.match(policy({ backchannelEnabled: true }), /only while the user is actively speaking.*Do not make listening sounds during pauses, silence/)
 })
 
@@ -84,10 +84,24 @@ test('follow-up recall uses conversation context before requesting fresh workspa
 
 test('coding admission is factual context and does not order an acknowledgement to stop', async () => {
   const source = await readFile(new URL('../host/voice-server.js', import.meta.url), 'utf8')
-  assert.match(source, /accepted: 'The coding request was admitted\.'/)
+  assert.match(source, /accepted: `The coding request was admitted\. \$\{codingProgressInstruction\(providerSettings\.progressMode\)\}/)
   for (const text of [liveInstructions(), gptLiveInstructions()]) {
     assert.match(text, /finish that same brief sentence naturally/)
     assert.match(text, /Do not repeat an acknowledgement already completed/)
-    assert.match(text, /After finishing it, wait silently/)
+    assert.match(text, /after one brief acknowledgement, end your spoken reply and wait silently/)
+  }
+})
+
+test('Outcome only forbids interim remarks independently of backchanneling', () => {
+  for (const instructions of [liveInstructions, gptLiveInstructions]) {
+    for (const backchannelEnabled of [false, true]) {
+      const outcome = instructions({ progressMode: 'outcome', backchannelEnabled })
+      assert.match(outcome, /Do not narrate pending work, reassure the user that you are still working, or promise to report back/)
+      assert.match(outcome, /Fresh user questions and corrections still get a response/)
+      assert.doesNotMatch(outcome, /report a new result or progress update/)
+      const milestones = instructions({ progressMode: 'milestones', backchannelEnabled })
+      assert.match(milestones, /report a milestone only when the host supplies one explicitly/)
+      assert.doesNotMatch(milestones, /Outcome only:/)
+    }
   }
 })
